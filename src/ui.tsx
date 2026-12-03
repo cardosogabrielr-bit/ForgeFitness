@@ -18,6 +18,7 @@ export const Icon = {
   play: () => <svg viewBox="0 0 24 24" {...p}><path d="M7 5l12 7-12 7z" /></svg>,
   x: () => <svg viewBox="0 0 24 24" {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>,
   copy: () => <svg viewBox="0 0 24 24" {...p}><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h8" /></svg>,
+  user: () => <svg viewBox="0 0 24 24" {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>,
   search: () => <svg viewBox="0 0 24 24" {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>,
 }
 

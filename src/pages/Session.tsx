@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { db, doneSets, lastSetsFor, sessionVolume, uid, type Session, type SetLog } from '../db'
+import { useMemo } from 'react'
+import { sessionRewards } from '../gamification'
+import { useGame } from '../hooks'
 import { ExerciseInfo, ExercisePicker, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap, useRestTimer } from '../ui'
 
 export default function SessionPage() {
@@ -13,6 +16,8 @@ export default function SessionPage() {
   const [picking, setPicking] = useState(false)
   const [prev, setPrev] = useState<Record<string, SetLog[] | null>>({})
   const loaded = useRef(false)
+  const game = useGame()
+  const rewards = useMemo(() => (game && id ? sessionRewards(game.sessions, id, game.goal) : null), [game, id])
 
   useEffect(() => {
     db.sessions.get(id!).then((x) => { if (x) { setS(x); loaded.current = true } else nav('/') })
@@ -60,6 +65,7 @@ export default function SessionPage() {
     const final = { ...s, finishedAt: Date.now(), updatedAt: Date.now() }
     await db.sessions.put(final)
     setS(final)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   const discard = async () => {
     if (!confirm(readOnly ? 'Excluir este treino do histórico?' : 'Descartar este treino?')) return
@@ -87,6 +93,24 @@ export default function SessionPage() {
           </div>
         </div>
       </div>
+      {readOnly && rewards && (
+        <div className="card reward" style={{ marginBottom: 16, borderColor: 'var(--accent)' }}>
+          <div className="small muted" style={{ fontWeight: 700 }}>TREINO CONCLUÍDO</div>
+          <div className="xp">+{rewards.xp.total} XP</div>
+          <div className="small muted">
+            {[rewards.xp.base && `${rewards.xp.base} conclusão`, rewards.xp.sets && `${rewards.xp.sets} séries`, rewards.xp.volume && `${rewards.xp.volume} volume`, rewards.xp.prs && `${rewards.xp.prs} recordes`].filter(Boolean).join(' · ')}
+          </div>
+          {rewards.levelUp && <div className="tag accent" style={{ marginTop: 10 }}>⬆️ Subiu para o nível {rewards.level.level} · {rewards.level.rank.name}</div>}
+          {rewards.xp.prNames.length > 0 && (
+            <div className="small" style={{ marginTop: 10 }}>📈 Recorde em: {rewards.xp.prNames.map((x) => exMap.get(x)?.name).join(', ')}</div>
+          )}
+          {rewards.unlocked.length > 0 && (
+            <div className="row wrap" style={{ justifyContent: 'center', marginTop: 12 }}>
+              {rewards.unlocked.map((a) => <span key={a.id} className="tag accent">{a.icon} {a.name}</span>)}
+            </div>
+          )}
+        </div>
+      )}
       {!readOnly && <div className="progress-bar" style={{ marginBottom: 16 }}><div style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></div>}
 
       <div className="stack">

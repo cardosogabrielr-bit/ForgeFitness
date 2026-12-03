@@ -20,6 +20,17 @@ App de treino com **um único código** para três plataformas:
 - **Registro de execução** — cargas pré-preenchidas com a última vez, check por série, timer de descanso automático (com bipe e vibração no Android), séries/exercícios extras
 - **Histórico e progresso** — volume semanal, recorde e 1RM estimado (Epley) por exercício, sequência de semanas, backup JSON (exportar/importar)
 
+## Perfil, onboarding e gamificação
+- **Onboarding** (`/bem-vindo`): aparece na primeira abertura e pergunta nome, dados corporais, objetivo, experiência, rotina, local, equipamento e limitações. As respostas vão para o perfil.
+- **Perfil** (`/perfil`): dados pessoais, registro de peso e medidas (peso, gordura, cintura, quadril, peito, braço, coxa) com gráfico, IMC, meta de peso, preferências de treino, chave de IA e backup.
+- **Evolução** (`/evolucao`): calendário de visitas (a cor mais forte indica mais volume), meta semanal, sequência de semanas batendo a meta, nível e XP (de Ferro a Lenda) e 17 conquistas. Tudo é calculado a partir do histórico, sem nada salvo à parte (`src/gamification.ts`).
+- **Recompensa**: ao finalizar um treino, o app mostra o XP ganho, os recordes batidos, as conquistas desbloqueadas e quando o usuário sobe de nível.
+
+## Guia mestre da IA
+Toda chamada à IA leva o arquivo [`src/ia/guia-mestre.md`](src/ia/guia-mestre.md), que diz o que é o app, quais dados a IA recebe, que ações ela pode executar, as regras obrigatórias, os princípios de prescrição e as regras de segurança. Junto vai o contexto atual montado por [`src/ia/contexto.ts`](src/ia/contexto.ts): perfil, medidas, constância, histórico recente, ficha ativa e catálogo. Na tela da IA, o botão "Ver o que é enviado à IA" mostra o prompt completo.
+
+Para mudar o comportamento da IA, edite o guia: é um Markdown comum e não exige mudar código.
+
 ## Montar ficha com IA
 Em **Fichas → ✨ Montar com IA**, o usuário escolhe o provedor, cola a própria chave de API e preenche o objetivo, o nível, os dias por semana, o tempo por treino, o equipamento e as limitações. A IA monta a ficha **usando só exercícios da biblioteca**: o app envia o catálogo com IDs e tiers, descarta qualquer ID que não exista e mostra uma prévia antes de salvar.
 

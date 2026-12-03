@@ -98,11 +98,81 @@ export interface Session {
   updatedAt: number
 }
 
+/* ---------- Perfil e medidas ---------- */
+
+export interface Profile {
+  name: string
+  sex: '' | 'Masculino' | 'Feminino' | 'Prefiro não informar'
+  birthDate?: string // AAAA-MM-DD
+  heightCm?: number
+  weightGoal?: number
+  goal: string
+  level: string
+  experience?: string // há quanto tempo treina
+  daysPerWeek: number
+  minutes: number
+  location: string
+  equipment: string[]
+  focus: string
+  restrictions: string
+  notes: string
+  onboardedAt?: number
+  updatedAt: number
+}
+
+export const DEFAULT_PROFILE: Profile = {
+  name: '', sex: '', goal: 'Hipertrofia', level: 'Iniciante', daysPerWeek: 3, minutes: 60,
+  location: 'Academia', equipment: ['Barra', 'Halteres', 'Máquina', 'Polia', 'Smith', 'Peso corporal'],
+  focus: '', restrictions: '', notes: '', updatedAt: 0,
+}
+
+export interface BodyLog {
+  id: string
+  date: number
+  weight?: number
+  bodyFat?: number
+  waist?: number
+  hip?: number
+  chest?: number
+  arm?: number
+  thigh?: number
+  updatedAt: number
+}
+
+export const MEASURES: { key: keyof BodyLog; label: string; unit: string }[] = [
+  { key: 'weight', label: 'Peso', unit: 'kg' },
+  { key: 'bodyFat', label: 'Gordura', unit: '%' },
+  { key: 'waist', label: 'Cintura', unit: 'cm' },
+  { key: 'hip', label: 'Quadril', unit: 'cm' },
+  { key: 'chest', label: 'Peito', unit: 'cm' },
+  { key: 'arm', label: 'Braço', unit: 'cm' },
+  { key: 'thigh', label: 'Coxa', unit: 'cm' },
+]
+
+export async function getProfile(): Promise<Profile | null> {
+  const p = (await db.meta.get('profile'))?.value as Profile | undefined
+  return p ? { ...DEFAULT_PROFILE, ...p } : null
+}
+export async function saveProfile(patch: Partial<Profile>) {
+  const cur = (await getProfile()) ?? DEFAULT_PROFILE
+  await db.meta.put({ key: 'profile', value: { ...cur, ...patch, updatedAt: Date.now() } })
+}
+export const ageFrom = (birth?: string) => {
+  if (!birth) return undefined
+  const b = new Date(birth + 'T12:00:00'); const n = new Date()
+  let a = n.getFullYear() - b.getFullYear()
+  if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--
+  return a > 0 && a < 120 ? a : undefined
+}
+export const bmi = (weight?: number, heightCm?: number) =>
+  weight && heightCm ? weight / (heightCm / 100) ** 2 : undefined
+
 class ForgeDB extends Dexie {
   exercises!: EntityTable<Exercise, 'id'>
   plans!: EntityTable<Plan, 'id'>
   sessions!: EntityTable<Session, 'id'>
   meta!: EntityTable<{ key: string; value: unknown }, 'key'>
+  bodyLogs!: EntityTable<BodyLog, 'id'>
 
   constructor() {
     super('forge')
@@ -112,6 +182,7 @@ class ForgeDB extends Dexie {
       sessions: 'id, planId, workoutId, startedAt, finishedAt',
     })
     this.version(2).stores({ meta: 'key' })
+    this.version(3).stores({ bodyLogs: 'id, date' })
     this.on('populate', (tx) => {
       const now = Date.now()
       tx.table('exercises').bulkAdd(
@@ -214,17 +285,22 @@ export async function startSession(plan: Plan, workout: Workout): Promise<string
 /* ---------- Backup ---------- */
 
 export async function exportData() {
-  const [exercises, plans, sessions] = await Promise.all([
-    db.exercises.toArray(), db.plans.toArray(), db.sessions.toArray(),
+  const [exercises, plans, sessions, bodyLogs, profile] = await Promise.all([
+    db.exercises.toArray(), db.plans.toArray(), db.sessions.toArray(), db.bodyLogs.toArray(), getProfile(),
   ])
-  return { app: 'forge', version: 1, exportedAt: new Date().toISOString(), exercises, plans, sessions }
+  // A chave de IA nunca vai para o backup
+  return { app: 'forge', version: 2, exportedAt: new Date().toISOString(), profile, exercises, plans, sessions, bodyLogs }
 }
 
-export async function importData(data: { app?: string; exercises?: Exercise[]; plans?: Plan[]; sessions?: Session[] }) {
+export async function importData(data: {
+  app?: string; exercises?: Exercise[]; plans?: Plan[]; sessions?: Session[]; bodyLogs?: BodyLog[]; profile?: Profile | null
+}) {
   if (data.app !== 'forge') throw new Error('Arquivo não é um backup do FORGE.')
-  await db.transaction('rw', db.exercises, db.plans, db.sessions, async () => {
+  await db.transaction('rw', [db.exercises, db.plans, db.sessions, db.bodyLogs, db.meta], async () => {
     if (data.exercises) await db.exercises.bulkPut(data.exercises)
     if (data.plans) await db.plans.bulkPut(data.plans)
     if (data.sessions) await db.sessions.bulkPut(data.sessions)
+    if (data.bodyLogs) await db.bodyLogs.bulkPut(data.bodyLogs)
+    if (data.profile) await db.meta.put({ key: 'profile', value: data.profile })
   })
 }

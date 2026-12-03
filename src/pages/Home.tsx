@@ -3,10 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import { db, doneSets, sessionVolume, startSession, type Plan, type Workout } from '../db'
 import { fmtDate, fmtDuration, fmtKg, Icon, useExerciseMap } from '../ui'
 import { createPlan } from './Plans'
+import { useGame, useProfile } from '../hooks'
 
 export default function Home() {
   const nav = useNavigate()
   const exMap = useExerciseMap()
+  const profile = useProfile()
+  const game = useGame()
   const plan = useLiveQuery(() => db.plans.filter((p) => p.active).first().then((p) => p ?? null), [])
   const sessions = useLiveQuery(() => db.sessions.orderBy('startedAt').reverse().limit(30).toArray(), []) ?? []
   const open = sessions.find((s) => !s.finishedAt)
@@ -37,10 +40,34 @@ export default function Home() {
     <>
       <div className="page-head">
         <div>
-          <h1>{greet} 💪</h1>
+          <h1>{greet}{profile?.name ? `, ${profile.name.split(' ')[0]}` : ''} 💪</h1>
           <div className="sub">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
         </div>
       </div>
+
+      {game && (
+        <div className="card click week-summary" onClick={() => nav('/evolucao')} style={{ marginBottom: 16 }}>
+          <div className="row">
+            <div className="spacer">
+              <div className="small muted" style={{ fontWeight: 700 }}>ESTA SEMANA</div>
+              <div style={{ fontWeight: 800, fontSize: '1.3rem' }}>
+                {game.week.thisWeekCount}/{game.goal} treinos {game.week.thisWeekCount >= game.goal ? '✅' : ''}
+              </div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontWeight: 800 }}>{game.week.streak > 0 ? `🔥 ${game.week.streak}` : '—'}</div>
+              <div className="small muted">sequência</div>
+            </div>
+            <div style={{ textAlign: 'right', marginLeft: 12 }}>
+              <div style={{ fontWeight: 800, color: game.level.rank.color }}>Nv {game.level.level}</div>
+              <div className="small muted">{game.level.rank.name}</div>
+            </div>
+          </div>
+          <div className="progress-bar" style={{ marginTop: 12 }}>
+            <div style={{ width: `${Math.min(100, (game.week.thisWeekCount / game.goal) * 100)}%` }} />
+          </div>
+        </div>
+      )}
 
       {open && (
         <div className="card click" style={{ borderColor: 'var(--accent)', marginBottom: 16 }} onClick={() => nav(`/sessao/${open.id}`)}>

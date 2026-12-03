@@ -1,0 +1,159 @@
+import { doneSets, sessionVolume, type Session } from './db'
+
+/* Tudo aqui é derivado do histórico de treinos: nada é salvo à parte,
+   então XP, níveis e conquistas nunca ficam dessincronizados. */
+
+const DAY = 86400000
+export const startOfWeek = (ts: number) => {
+  const d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime()
+}
+export const dayKey = (ts: number) => { const d = new Date(ts); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` }
+
+/* ---------- XP ---------- */
+
+export interface SessionXp { total: number; base: number; sets: number; volume: number; prs: number; prNames: string[] }
+
+/** Calcula XP de cada treino e os recordes batidos (maior carga por exercício) em ordem cronológica */
+export function scoreSessions(sessions: Session[]) {
+  const done = sessions.filter((s) => s.finishedAt).sort((a, b) => a.startedAt - b.startedAt)
+  const best = new Map<string, number>()
+  const perSession = new Map<string, SessionXp>()
+  for (const s of done) {
+    const prs: string[] = []
+    for (const e of s.entries) {
+      const loads = e.sets.filter((x) => x.done && x.load && x.reps).map((x) => x.load!)
+      if (!loads.length) continue
+      const top = Math.max(...loads)
+      const prev = best.get(e.exerciseId)
+      if (prev !== undefined && top > prev) prs.push(e.exerciseId)
+      if (prev === undefined || top > prev) best.set(e.exerciseId, top)
+    }
+    const sets = doneSets(s)
+    const xp: SessionXp = {
+      base: sets > 0 ? 50 : 0,
+      sets: sets * 5,
+      volume: Math.floor(sessionVolume(s) / 1000) * 10,
+      prs: prs.length * 40,
+      prNames: prs,
+      total: 0,
+    }
+    xp.total = xp.base + xp.sets + xp.volume + xp.prs
+    perSession.set(s.id, xp)
+  }
+  return { done, perSession }
+}
+
+/* ---------- Níveis ---------- */
+
+export const RANKS = [
+  { from: 1, name: 'Ferro', color: '#8d95a6' },
+  { from: 5, name: 'Bronze', color: '#c98a5a' },
+  { from: 10, name: 'Prata', color: '#c7cfdb' },
+  { from: 15, name: 'Ouro', color: '#f5c542' },
+  { from: 20, name: 'Platina', color: '#5fd3c6' },
+  { from: 25, name: 'Diamante', color: '#7cb7ff' },
+  { from: 30, name: 'Lenda', color: '#ff6b2c' },
+]
+/** XP para sair do nível L para L+1 */
+export const xpToNext = (level: number) => 300 + (level - 1) * 75
+
+export function levelFrom(xp: number) {
+  let level = 1, rest = xp
+  while (rest >= xpToNext(level)) { rest -= xpToNext(level); level++ }
+  const rank = [...RANKS].reverse().find((r) => level >= r.from)!
+  return { level, into: rest, need: xpToNext(level), rank }
+}
+
+/* ---------- Semanas e sequência ---------- */
+
+export function weeklyStats(done: Session[], goal: number, now = Date.now()) {
+  const perWeek = new Map<number, number>()
+  const days = new Set<string>()
+  for (const s of done) {
+    const k = dayKey(s.startedAt)
+    if (days.has(k)) continue // vários treinos no mesmo dia contam como uma visita
+    days.add(k)
+    const w = startOfWeek(s.startedAt)
+    perWeek.set(w, (perWeek.get(w) ?? 0) + 1)
+  }
+  const thisWeek = startOfWeek(now)
+  // Sequência: semanas seguidas batendo a meta (a semana atual conta se já bateu)
+  let w = (perWeek.get(thisWeek) ?? 0) >= goal ? thisWeek : thisWeek - 7 * DAY
+  let streak = 0
+  while ((perWeek.get(w) ?? 0) >= goal) { streak++; w -= 7 * DAY }
+  // Melhor sequência histórica
+  const weeks = [...perWeek.keys()].sort((a, b) => a - b)
+  let bestStreak = 0, run = 0, prev = 0
+  for (const wk of weeks) {
+    if ((perWeek.get(wk) ?? 0) >= goal) { run = prev && wk - prev === 7 * DAY && run ? run + 1 : 1; prev = wk } else { run = 0; prev = 0 }
+    bestStreak = Math.max(bestStreak, run)
+  }
+  const goalWeeks = [...perWeek.values()].filter((n) => n >= goal).length
+  return { perWeek, visits: days.size, thisWeekCount: perWeek.get(thisWeek) ?? 0, streak, bestStreak, goalWeeks }
+}
+
+/* ---------- Conquistas ---------- */
+
+export interface Achievement { id: string; icon: string; name: string; desc: string; target: number; value: (c: Ctx) => number }
+interface Ctx { sessions: number; visits: number; sets: number; volume: number; prs: number; streak: number; goalWeeks: number; early: number; late: number; weekend: number; longest: number }
+
+export const ACHIEVEMENTS: Achievement[] = [
+  { id: 'first', icon: '🔥', name: 'Primeira faísca', desc: 'Conclua seu primeiro treino', target: 1, value: (c) => c.sessions },
+  { id: 's10', icon: '⚒️', name: 'Pegando o ritmo', desc: '10 treinos concluídos', target: 10, value: (c) => c.sessions },
+  { id: 's25', icon: '🏋️', name: 'Frequentador', desc: '25 treinos concluídos', target: 25, value: (c) => c.sessions },
+  { id: 's50', icon: '🦾', name: 'Rato de academia', desc: '50 treinos concluídos', target: 50, value: (c) => c.sessions },
+  { id: 's100', icon: '🏛️', name: 'Centurião', desc: '100 treinos concluídos', target: 100, value: (c) => c.sessions },
+  { id: 'week', icon: '✅', name: 'Semana cumprida', desc: 'Bata sua meta semanal pela primeira vez', target: 1, value: (c) => c.goalWeeks },
+  { id: 'streak4', icon: '📅', name: 'Um mês firme', desc: '4 semanas seguidas batendo a meta', target: 4, value: (c) => c.streak },
+  { id: 'streak12', icon: '🗓️', name: 'Trimestre de aço', desc: '12 semanas seguidas batendo a meta', target: 12, value: (c) => c.streak },
+  { id: 'pr1', icon: '📈', name: 'Novo recorde', desc: 'Supere sua maior carga em um exercício', target: 1, value: (c) => c.prs },
+  { id: 'pr10', icon: '🚀', name: 'Máquina de recordes', desc: '10 recordes pessoais', target: 10, value: (c) => c.prs },
+  { id: 'sets500', icon: '🔁', name: 'Quinhentas séries', desc: '500 séries concluídas', target: 500, value: (c) => c.sets },
+  { id: 'vol10', icon: '🪨', name: '10 toneladas', desc: '10.000 kg de volume total', target: 10000, value: (c) => c.volume },
+  { id: 'vol100', icon: '⛰️', name: '100 toneladas', desc: '100.000 kg de volume total', target: 100000, value: (c) => c.volume },
+  { id: 'early', icon: '🌅', name: 'Madrugador', desc: '5 treinos começados antes das 7h', target: 5, value: (c) => c.early },
+  { id: 'late', icon: '🌙', name: 'Coruja', desc: '5 treinos começados depois das 21h', target: 5, value: (c) => c.late },
+  { id: 'weekend', icon: '🎯', name: 'Sem folga', desc: '10 treinos no fim de semana', target: 10, value: (c) => c.weekend },
+  { id: 'long', icon: '⏱️', name: 'Maratonista', desc: 'Um treino de 90 minutos ou mais', target: 1, value: (c) => c.longest },
+]
+
+export function buildContext(done: Session[], goal: number, prs: number, streakOverride?: number): Ctx {
+  const ws = weeklyStats(done, goal)
+  const hours = done.map((s) => new Date(s.startedAt).getHours())
+  return {
+    sessions: done.length,
+    visits: ws.visits,
+    sets: done.reduce((a, s) => a + doneSets(s), 0),
+    volume: done.reduce((a, s) => a + sessionVolume(s), 0),
+    prs,
+    streak: streakOverride ?? Math.max(ws.streak, ws.bestStreak),
+    goalWeeks: ws.goalWeeks,
+    early: hours.filter((h) => h < 7).length,
+    late: hours.filter((h) => h >= 21).length,
+    weekend: done.filter((s) => [0, 6].includes(new Date(s.startedAt).getDay())).length,
+    longest: done.some((s) => s.finishedAt! - s.startedAt >= 90 * 60000) ? 1 : 0,
+  }
+}
+
+export function evaluate(sessions: Session[], goal: number) {
+  const { done, perSession } = scoreSessions(sessions)
+  const xp = [...perSession.values()].reduce((a, x) => a + x.total, 0)
+  const prs = [...perSession.values()].reduce((a, x) => a + x.prNames.length, 0)
+  const ctx = buildContext(done, goal, prs)
+  const achievements = ACHIEVEMENTS.map((a) => {
+    const v = a.value(ctx)
+    return { ...a, current: Math.min(v, a.target), unlocked: v >= a.target }
+  })
+  return { done, perSession, xp, level: levelFrom(xp), week: weeklyStats(done, goal), achievements, ctx }
+}
+
+/** O que um treino específico rendeu: XP e conquistas desbloqueadas nele */
+export function sessionRewards(sessions: Session[], sessionId: string, goal: number) {
+  const target = sessions.find((s) => s.id === sessionId)
+  if (!target?.finishedAt) return null
+  const upTo = sessions.filter((s) => s.finishedAt && s.startedAt <= target.startedAt)
+  const before = evaluate(upTo.filter((s) => s.id !== sessionId), goal)
+  const after = evaluate(upTo, goal)
+  const unlocked = after.achievements.filter((a) => a.unlocked && !before.achievements.find((b) => b.id === a.id)?.unlocked)
+  return { xp: after.perSession.get(sessionId)!, unlocked, levelUp: after.level.level > before.level.level, level: after.level }
+}

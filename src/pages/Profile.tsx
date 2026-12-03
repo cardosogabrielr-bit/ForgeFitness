@@ -1,0 +1,216 @@
+import { useRef, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useNavigate } from 'react-router-dom'
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import {
+  ageFrom, bmi, db, DEFAULT_PROFILE, exportData, importData, MEASURES, saveProfile, uid,
+  type BodyLog, type Profile as P,
+} from '../db'
+import { AiKeyCard, Choice, TrainingFields } from '../components/fields'
+import { useGame, useProfile } from '../hooks'
+import { SEXES } from '../options'
+import { fmtDate, Icon, Modal } from '../ui'
+
+const tooltipStyle = { background: '#222733', border: '1px solid #2c3240', borderRadius: 10, color: '#eef0f4' }
+const num = (v: string) => (v === '' ? undefined : Number(v.replace(',', '.')))
+
+function bmiLabel(v: number) {
+  if (v < 18.5) return 'Abaixo do peso'
+  if (v < 25) return 'Peso normal'
+  if (v < 30) return 'Sobrepeso'
+  return 'Obesidade'
+}
+
+export default function Profile() {
+  const stored = useProfile()
+  if (stored === undefined) return null
+  return <ProfileInner initial={stored ?? DEFAULT_PROFILE} />
+}
+
+function ProfileInner({ initial }: { initial: P }) {
+  const nav = useNavigate()
+  const game = useGame()
+  const [p, setP] = useState<P>(initial)
+  const logs = useLiveQuery(() => db.bodyLogs.orderBy('date').toArray(), []) ?? []
+  const [logging, setLogging] = useState<BodyLog | 'new' | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const set = <K extends keyof P>(k: K, v: P[K]) => { setP((x) => ({ ...x, [k]: v })); saveProfile({ [k]: v } as Partial<P>) }
+
+  const withWeight = logs.filter((l) => l.weight)
+  const last = withWeight[withWeight.length - 1]
+  const first = withWeight[0]
+  const age = ageFrom(p.birthDate)
+  const imc = bmi(last?.weight, p.heightCm)
+  const diff = last && first && last !== first ? last.weight! - first.weight! : undefined
+  const toGoal = last?.weight && p.weightGoal ? p.weightGoal - last.weight : undefined
+
+  const doExport = async () => {
+    const blob = new Blob([JSON.stringify(await exportData(), null, 2)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `forge-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+  const doImport = async (f: File) => {
+    try { await importData(JSON.parse(await f.text())); alert('Backup importado!') }
+    catch (err) { alert('Não foi possível importar: ' + (err as Error).message) }
+  }
+
+  return (
+    <>
+      <div className="page-head">
+        <div className="row" style={{ gap: 14 }}>
+          <div className="avatar big">{(p.name || '?').slice(0, 1).toUpperCase()}</div>
+          <div>
+            <h1>{p.name || 'Seu perfil'}</h1>
+            <div className="sub">
+              {[age && `${age} anos`, p.heightCm && `${p.heightCm} cm`, last?.weight && `${last.weight} kg`].filter(Boolean).join(' · ') || 'Complete seus dados abaixo'}
+            </div>
+          </div>
+        </div>
+        {game && (
+          <div className="rank" style={{ color: game.level.rank.color, borderColor: game.level.rank.color + '66' }}>
+            Nv {game.level.level} · {game.level.rank.name}
+          </div>
+        )}
+      </div>
+
+      {/* Corpo */}
+      <div className="section-title">Corpo</div>
+      <div className="grid-stats">
+        <div className="stat"><div className="v">{last?.weight ? `${last.weight} kg` : '—'}</div><div className="l">Peso atual</div></div>
+        <div className="stat">
+          <div className="v">{diff !== undefined ? `${diff > 0 ? '+' : ''}${diff.toFixed(1)} kg` : '—'}</div>
+          <div className="l">Desde o 1º registro</div>
+        </div>
+        <div className="stat"><div className="v">{imc ? imc.toFixed(1) : '—'}</div><div className="l">IMC{imc ? ` · ${bmiLabel(imc)}` : ''}</div></div>
+        <div className="stat">
+          <div className="v">{toGoal !== undefined ? (Math.abs(toGoal) < 0.1 ? '🎯' : `${Math.abs(toGoal).toFixed(1)} kg`) : '—'}</div>
+          <div className="l">{toGoal === undefined ? 'Meta de peso' : Math.abs(toGoal) < 0.1 ? 'Meta atingida!' : toGoal < 0 ? `A perder até ${p.weightGoal} kg` : `A ganhar até ${p.weightGoal} kg`}</div>
+        </div>
+      </div>
+
+      <div className="card stack" style={{ marginTop: 12 }}>
+        <div className="row">
+          <h3 className="spacer">Medidas</h3>
+          <button className="btn primary sm" onClick={() => setLogging('new')}><Icon.plus /> Registrar</button>
+        </div>
+        {withWeight.length >= 2 && (
+          <div style={{ height: 200, marginLeft: -12 }}>
+            <ResponsiveContainer>
+              <LineChart data={withWeight.map((l) => ({ data: fmtDate(l.date), peso: l.weight }))}>
+                <CartesianGrid stroke="#2c3240" vertical={false} />
+                <XAxis dataKey="data" stroke="#8d95a6" fontSize={11} tickLine={false} />
+                <YAxis stroke="#8d95a6" fontSize={11} tickLine={false} axisLine={false} width={40} domain={['dataMin - 2', 'dataMax + 2']} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Line type="monotone" dataKey="peso" name="Peso (kg)" stroke="#ff6b2c" strokeWidth={2.5} dot={{ r: 3 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+        {!logs.length && <p className="small muted" style={{ margin: 0 }}>Registre seu peso e medidas para acompanhar a evolução do corpo.</p>}
+        <div className="list">
+          {[...logs].reverse().slice(0, 8).map((l) => (
+            <div key={l.id} className="list-item pick" onClick={() => setLogging(l)}>
+              <div className="avatar">{fmtDate(l.date).split(' ')[0]}</div>
+              <div className="spacer small">
+                <div style={{ fontWeight: 600 }}>{fmtDate(l.date)}</div>
+                <div className="muted">
+                  {MEASURES.filter((m) => l[m.key] != null).map((m) => `${m.label} ${l[m.key]}${m.unit}`).join(' · ')}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Dados pessoais */}
+      <div className="section-title">Dados pessoais</div>
+      <div className="card stack">
+        <label className="field">Nome
+          <input className="input" defaultValue={p.name} onBlur={(e) => set('name', e.target.value.trim())} />
+        </label>
+        <div className="field">Sexo<Choice options={SEXES} value={p.sex as typeof SEXES[number]} onChange={(v) => set('sex', v)} /></div>
+        <div className="grid-3">
+          <label className="field">Nascimento
+            <input className="input" type="date" defaultValue={p.birthDate} onChange={(e) => set('birthDate', e.target.value || undefined)} />
+          </label>
+          <label className="field">Altura (cm)
+            <input className="input" type="number" inputMode="numeric" defaultValue={p.heightCm} onBlur={(e) => set('heightCm', num(e.target.value))} />
+          </label>
+          <label className="field">Meta de peso (kg)
+            <input className="input" type="number" inputMode="decimal" step="0.1" defaultValue={p.weightGoal} onBlur={(e) => set('weightGoal', num(e.target.value))} />
+          </label>
+        </div>
+      </div>
+
+      {/* Treino */}
+      <div className="section-title">Preferências de treino</div>
+      <div className="card stack">
+        <TrainingFields p={p} set={set} />
+        <p className="small muted" style={{ margin: 0 }}>Essas informações orientam a IA e definem sua meta semanal na aba Evolução.</p>
+      </div>
+
+      {/* IA */}
+      <div className="section-title">Inteligência artificial</div>
+      <AiKeyCard />
+
+      {/* Dados */}
+      <div className="section-title">Seus dados</div>
+      <div className="card stack">
+        <p className="small muted" style={{ margin: 0 }}>
+          Tudo fica salvo neste aparelho. Exporte um backup para levar para outro dispositivo. A chave de IA não entra no backup.
+        </p>
+        <div className="row wrap">
+          <button className="btn" onClick={doExport}>Exportar backup</button>
+          <button className="btn" onClick={() => fileRef.current?.click()}>Importar backup</button>
+          <button className="btn ghost" onClick={() => nav('/bem-vindo')}>Refazer boas-vindas</button>
+          <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && doImport(e.target.files[0])} />
+        </div>
+      </div>
+
+      {logging && <LogForm log={logging === 'new' ? null : logging} last={last} onClose={() => setLogging(null)} />}
+    </>
+  )
+}
+
+function LogForm({ log, last, onClose }: { log: BodyLog | null; last?: BodyLog; onClose: () => void }) {
+  const today = new Date(); const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const [date, setDate] = useState(iso(log ? new Date(log.date) : today))
+  const [vals, setVals] = useState<Record<string, string>>(
+    Object.fromEntries(MEASURES.map((m) => [m.key, log?.[m.key] != null ? String(log[m.key]) : ''])),
+  )
+  const save = async () => {
+    const ts = new Date(date + 'T12:00:00').getTime()
+    // Um registro por dia: se já existe um nesse dia, completa o existente
+    const sameDay = log ? undefined : (await db.bodyLogs.toArray()).find((l) => new Date(l.date).toDateString() === new Date(ts).toDateString())
+    const entry: BodyLog = { ...(sameDay ?? {}), id: log?.id ?? sameDay?.id ?? uid(), date: ts, updatedAt: Date.now() }
+    MEASURES.forEach((m) => { const v = num(vals[m.key as string]); if (v !== undefined && !Number.isNaN(v)) (entry as unknown as Record<string, number>)[m.key] = v })
+    await db.bodyLogs.put(entry); onClose()
+  }
+  const remove = async () => { if (log && confirm('Excluir este registro?')) { await db.bodyLogs.delete(log.id); onClose() } }
+
+  return (
+    <Modal title={log ? 'Editar medidas' : 'Registrar medidas'} onClose={onClose}
+      footer={<div className="row">
+        {log && <button className="btn danger" onClick={remove}><Icon.trash /></button>}
+        <button className="btn primary block" onClick={save} disabled={!MEASURES.some((m) => vals[m.key as string])}>Salvar</button>
+      </div>}>
+      <div className="stack">
+        <label className="field">Data<input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <div className="grid-2">
+          {MEASURES.map((m) => (
+            <label key={m.key} className="field">{m.label} ({m.unit})
+              <input className="input" type="number" inputMode="decimal" step="0.1" value={vals[m.key as string]}
+                placeholder={last?.[m.key] != null ? String(last[m.key]) : ''}
+                onChange={(e) => setVals({ ...vals, [m.key]: e.target.value })} />
+            </label>
+          ))}
+        </div>
+        <p className="small muted" style={{ margin: 0 }}>Preencha só o que mediu. Os números em cinza são do último registro.</p>
+      </div>
+    </Modal>
+  )
+}

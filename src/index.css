@@ -213,3 +213,58 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 0.82re
 details.how summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; font-weight: 600; list-style: none; }
 details.how summary::-webkit-details-marker { display: none; }
 details.how[open] summary { margin-bottom: 10px; }
+
+/* Perfil */
+.avatar.big { width: 56px; height: 56px; border-radius: 16px; font-size: 1.4rem; }
+.rank { border: 1px solid; border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 0.82rem; white-space: nowrap; }
+.grid-3 { display: grid; gap: 12px; }
+@media (min-width: 700px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } }
+
+/* Onboarding */
+.onboarding { max-width: 520px; margin: 0 auto; padding-bottom: 40px; }
+.option {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%;
+  padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); cursor: pointer;
+}
+.option span { color: var(--muted); font-size: 0.88rem; }
+.option.on { border-color: var(--accent); background: var(--accent-soft); }
+.input.big { font-size: 1.3rem; min-height: 56px; }
+.hero-emblem { display: grid; place-items: center; padding: 18px 0; }
+.hero-emblem img { width: 120px; height: 120px; filter: drop-shadow(0 12px 40px rgba(255, 107, 44, 0.35)); }
+
+/* Navegação com 5 itens */
+@media (max-width: 899px) { .nav a { font-size: 0.68rem; } }
+
+/* Evolução */
+.seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; }
+.seg button { border: 0; background: transparent; padding: 8px 16px; border-radius: 9px; font-weight: 650; color: var(--muted); cursor: pointer; }
+.seg button.on { background: var(--card-2); color: var(--text); }
+.level-card { background: linear-gradient(135deg, color-mix(in srgb, var(--rank) 16%, var(--card)), var(--card) 60%); border-color: color-mix(in srgb, var(--rank) 40%, var(--line)); }
+.level-badge {
+  width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 1.4rem; font-weight: 850;
+  background: color-mix(in srgb, var(--rank) 22%, transparent); color: var(--rank); border: 1px solid color-mix(in srgb, var(--rank) 50%, transparent);
+}
+.week-dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 14px 0 10px; }
+.wd { aspect-ratio: 1; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line); display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+.wd.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wd.today { outline: 2px solid var(--text); outline-offset: 1px; }
+.streak-card { display: flex; align-items: center; gap: 16px; }
+.flame { font-size: 2.6rem; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-h { text-align: center; font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+.cal-d { aspect-ratio: 1; border-radius: 10px; border: 1px solid transparent; background: var(--bg-2); font-weight: 650; font-size: 0.9rem; cursor: pointer; color: var(--muted); }
+.cal-d.on { color: #fff; }
+.cal-d.today { border-color: var(--text); }
+.cal-d.sel { box-shadow: 0 0 0 2px var(--accent); }
+@media (min-width: 900px) { .cal { max-width: 520px; margin: 0 auto; } }
+.ach-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 700px) { .ach-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ach { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; opacity: 0.55; }
+.ach.on { opacity: 1; border-color: rgba(255, 107, 44, 0.45); background: linear-gradient(160deg, var(--accent-soft), var(--card) 70%); }
+.ach-ico { font-size: 1.7rem; filter: grayscale(1); }
+.ach.on .ach-ico { filter: none; }
+.ach-name { font-weight: 750; margin-top: 6px; }
+.ach-desc { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+.reward { text-align: center; }
+.reward .xp { font-size: 2.4rem; font-weight: 850; color: var(--accent); letter-spacing: -0.02em; }
+.prompt { background: var(--bg-2); border: 1px solid var(--line); border-radius: 11px; padding: 12px; max-height: 360px; overflow: auto; font-size: 0.75rem; white-space: pre-wrap; word-break: break-word; margin: 0; }

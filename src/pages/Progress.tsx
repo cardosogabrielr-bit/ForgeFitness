@@ -1,18 +1,17 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { db, epley, exportData, importData, sessionVolume } from '../db'
+import { db, epley, sessionVolume } from '../db'
 import { fmtDate, fmtKg, useExerciseMap } from '../ui'
 
 const DAY = 86400000
 const startOfWeek = (ts: number) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime() }
 const tooltipStyle = { background: '#222733', border: '1px solid #2c3240', borderRadius: 10, color: '#eef0f4' }
 
-export default function Progress() {
+export default function Progress({ embedded = false }: { embedded?: boolean }) {
   const exMap = useExerciseMap()
   const sessions = useLiveQuery(() => db.sessions.orderBy('startedAt').filter((s) => !!s.finishedAt).toArray(), []) ?? []
   const [exId, setExId] = useState<string>('')
-  const fileRef = useRef<HTMLInputElement>(null)
 
   const now = Date.now()
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime()
@@ -60,27 +59,17 @@ export default function Progress() {
   const selId = exId || exOptions[0]?.[0] || ''
   const sel = exStats.get(selId)
 
-  const doExport = async () => {
-    const blob = new Blob([JSON.stringify(await exportData(), null, 2)], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `forge-backup-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
-  const doImport = async (f: File) => {
-    try { await importData(JSON.parse(await f.text())); alert('Backup importado!') }
-    catch (err) { alert('Não foi possível importar: ' + (err as Error).message) }
-  }
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Progresso</h1>
-          <div className="sub">{sessions.length} treinos registrados</div>
+      {!embedded && (
+        <div className="page-head">
+          <div>
+            <h1>Progresso</h1>
+            <div className="sub">{sessions.length} treinos registrados</div>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="grid-stats">
         <div className="stat"><div className="v">{sessions.length}</div><div className="l">Treinos no total</div></div>
@@ -143,17 +132,6 @@ export default function Progress() {
         </>
       )}
 
-      <div className="section-title">Seus dados</div>
-      <div className="card stack">
-        <p className="small muted" style={{ margin: 0 }}>
-          Os dados ficam salvos neste aparelho. Exporte um backup para levar para outro dispositivo (ex.: montar no PC e treinar no iPhone).
-        </p>
-        <div className="row wrap">
-          <button className="btn" onClick={doExport}>Exportar backup</button>
-          <button className="btn" onClick={() => fileRef.current?.click()}>Importar backup</button>
-          <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && doImport(e.target.files[0])} />
-        </div>
-      </div>
     </>
   )
 }

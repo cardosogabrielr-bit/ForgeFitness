@@ -1,28 +1,42 @@
-import { lazy, Suspense } from 'react'
-import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { lazy, Suspense, type ReactNode } from 'react'
+import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { Icon, RestTimerProvider } from './ui'
+import { useProfile } from './hooks'
 import Home from './pages/Home'
 import Plans from './pages/Plans'
 import PlanEditor from './pages/PlanEditor'
 import Library from './pages/Library'
 import SessionPage from './pages/Session'
+import Onboarding from './pages/Onboarding'
+
+const Journey = lazy(() => import('./pages/Journey'))
+const Profile = lazy(() => import('./pages/Profile'))
+const AiBuilder = lazy(() => import('./pages/AiBuilder'))
+const L = ({ children }: { children: ReactNode }) => <Suspense fallback={null}>{children}</Suspense>
 
 function Nav() {
   const loc = useLocation()
-  if (loc.pathname.startsWith('/sessao/')) return null
+  if (loc.pathname.startsWith('/sessao/') || loc.pathname === '/bem-vindo') return null
   return (
     <nav className="nav">
       <div className="brand"><img src="./favicon.svg" alt="" /> FORGE</div>
       <NavLink to="/" end><Icon.dumbbell /> Treinar</NavLink>
       <NavLink to="/fichas"><Icon.list /> Fichas</NavLink>
       <NavLink to="/exercicios"><Icon.book /> Exercícios</NavLink>
-      <NavLink to="/progresso"><Icon.chart /> Progresso</NavLink>
+      <NavLink to="/evolucao"><Icon.chart /> Evolução</NavLink>
+      <NavLink to="/perfil"><Icon.user /> Perfil</NavLink>
     </nav>
   )
 }
 
-const Progress = lazy(() => import('./pages/Progress'))
-const AiBuilder = lazy(() => import('./pages/AiBuilder'))
+/** Primeira abertura: manda para o onboarding */
+function Gate({ children }: { children: ReactNode }) {
+  const profile = useProfile()
+  const loc = useLocation()
+  if (profile === undefined) return null
+  if (!profile?.onboardedAt && loc.pathname !== '/bem-vindo') return <Navigate to="/bem-vindo" replace />
+  return <>{children}</>
+}
 
 export default function App() {
   return (
@@ -31,15 +45,21 @@ export default function App() {
         <div className="app">
           <Nav />
           <main className="main">
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/fichas" element={<Plans />} />
-              <Route path="/fichas/ia" element={<Suspense fallback={null}><AiBuilder /></Suspense>} />
-              <Route path="/fichas/:id" element={<PlanEditor />} />
-              <Route path="/exercicios" element={<Library />} />
-              <Route path="/sessao/:id" element={<SessionPage />} />
-              <Route path="/progresso" element={<Suspense fallback={null}><Progress /></Suspense>} />
-            </Routes>
+            <Gate>
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/bem-vindo" element={<Onboarding />} />
+                <Route path="/fichas" element={<Plans />} />
+                <Route path="/fichas/ia" element={<L><AiBuilder /></L>} />
+                <Route path="/fichas/:id" element={<PlanEditor />} />
+                <Route path="/exercicios" element={<Library />} />
+                <Route path="/sessao/:id" element={<SessionPage />} />
+                <Route path="/evolucao" element={<L><Journey /></L>} />
+                <Route path="/progresso" element={<Navigate to="/evolucao" replace />} />
+                <Route path="/perfil" element={<L><Profile /></L>} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Gate>
           </main>
         </div>
       </RestTimerProvider>
