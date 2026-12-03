@@ -272,7 +272,7 @@ details.how[open] summary { margin-bottom: 10px; }
 /* Anúncio: abaixo da barra de abas (celular) / rodapé (PC) */
 .ad-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 21;
-  height: var(--ad-h, 60px); padding-bottom: var(--safe-b);
+  height: var(--ad-h, 68px); padding: 8px 0 var(--safe-b); /* 8px = separação das abas */
   display: grid; place-items: center; background: #0b0d11; border-top: 1px solid var(--line); overflow: hidden;
 }
 .ad-test {

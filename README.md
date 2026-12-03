@@ -36,10 +36,12 @@ Um banner fixo fica **abaixo da barra de abas** no celular e no rodapé no PC. E
 
 | Onde | Rede | Configuração |
 |---|---|---|
-| App Android | AdMob (`@capacitor-community/admob`) | `VITE_ADMOB_BANNER_ANDROID` no `.env` antes do build do app. No `android/app/src/main/AndroidManifest.xml`, dentro de `<application>`: `<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-XXXX~YYYY"/>` |
+| App Android | AdMob (`@capacitor-community/admob`) | **Já configurado.** ID do app `ca-app-pub-1853804616122123~2818494082` no `android/app/src/main/AndroidManifest.xml` e bloco de banner `ca-app-pub-1853804616122123/4447058495` em `src/ads.tsx` |
 | Web/PWA | AdSense | Variáveis `ADSENSE_CLIENT` e `ADSENSE_SLOT` em **Settings → Secrets and variables → Actions → Variables**. Também é preciso um `ads.txt` na raiz do domínio |
 
-**Modo de teste:** abra o app com `?ads=teste` (ex.: `…/ForgeFitness/?ads=teste`) para ver o espaço do banner. No Android, o modo de teste usa o bloco de teste oficial do Google. Para desligar, use `?ads=off`. Nunca clique nos seus próprios anúncios reais: isso pode suspender a conta.
+**Modo de teste:** em `npm run dev` (ou com `VITE_ADS_TEST=1` no build) o app usa o bloco de teste oficial do Google. No navegador, abra o app com `?ads=teste` (ex.: `…/ForgeFitness/?ads=teste`) para ver o espaço do banner. No Android, o modo de teste usa o bloco de teste oficial do Google. Para desligar, use `?ads=off`. Nunca clique nos seus próprios anúncios reais: isso pode suspender a conta. Antes de instalar a versão de produção no seu celular, cadastre o aparelho como **dispositivo de teste** no AdMob (Configurações → Dispositivos de teste).
+
+Há uma faixa de 8 px entre a barra de abas e o banner, como a AdMob recomenda para evitar cliques acidentais em anúncios colados em botões de navegação.
 
 O app pede consentimento pelo UMP (AdMob) quando a lei exige. Na Play Store, marque "Contém anúncios" na ficha do app.
 
@@ -82,8 +84,7 @@ Funciona offline depois do primeiro acesso.
 Requer **Node 24+**, Android Studio e JDK 21.
 ```bash
 npm run build
-npx cap add android      # só na primeira vez
-npx cap sync android     # sempre depois de cada build
+npx cap sync android     # sempre depois de cada build (a pasta android/ já está no repositório)
 npx cap open android     # abre no Android Studio
 ```
 No Android Studio: **Build → Generate Signed App Bundle**. Guarde a keystore (`.jks`) fora do repositório; o `.gitignore` já ignora esse arquivo. Se a keystore for perdida, não dá mais para publicar atualizações na Play Store.

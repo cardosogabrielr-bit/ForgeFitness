@@ -7,18 +7,24 @@ import { Capacitor } from '@capacitor/core'
  * - Web/PWA (iPhone e PC): Google AdSense
  * Sem IDs configurados, nenhum espaço é reservado e nada é carregado.
  *
- * IDs (arquivo .env ou secrets do GitHub Actions):
- *   VITE_ADMOB_BANNER_ANDROID = ca-app-pub-XXXXXXXX/YYYYYYYY
+ * IDs: AdMob já configurado abaixo (pode ser sobrescrito por VITE_ADMOB_BANNER_ANDROID).
+ * AdSense (web) via .env ou variáveis do GitHub Actions:
  *   VITE_ADSENSE_CLIENT       = ca-pub-XXXXXXXXXXXXXXXX
  *   VITE_ADSENSE_SLOT         = 1234567890
- * Modo de teste: abra o app com ?ads=teste (desliga com ?ads=off).
+ * Modo de teste (anúncios de teste do Google): automático em `npm run dev`, com VITE_ADS_TEST=1,
+ * ou abrindo o app com ?ads=teste (desliga com ?ads=off).
  */
 
-const ADMOB_TEST_BANNER = 'ca-app-pub-3940256099942544/6300978111' // ID oficial de teste do Google
+// IDs da conta AdMob do FORGE (não são segredos: ficam dentro do app publicado)
+export const ADMOB_APP_ID = 'ca-app-pub-1853804616122123~2818494082' // também no AndroidManifest.xml
+const ADMOB_BANNER_ID = 'ca-app-pub-1853804616122123/4447058495'
+// ID oficial de teste do Google para banner adaptativo (usar em desenvolvimento)
+const ADMOB_TEST_BANNER = 'ca-app-pub-3940256099942544/9214589741'
 const env = import.meta.env
 const isNative = Capacitor.isNativePlatform()
 
 function testMode(): boolean {
+  if (env.DEV || env.VITE_ADS_TEST === '1') return true // builds de desenvolvimento nunca mostram anúncios reais
   try {
     const q = new URLSearchParams(location.search).get('ads')
     if (q === 'teste') localStorage.setItem('forge-ads-test', '1')
@@ -29,16 +35,19 @@ function testMode(): boolean {
 
 export const ADS = {
   test: testMode(),
-  admobId: env.VITE_ADMOB_BANNER_ANDROID as string | undefined,
+  admobId: (env.VITE_ADMOB_BANNER_ANDROID as string | undefined) || ADMOB_BANNER_ID,
   adsenseClient: env.VITE_ADSENSE_CLIENT as string | undefined,
   adsenseSlot: env.VITE_ADSENSE_SLOT as string | undefined,
 }
 
 export const adsEnabled = isNative ? !!(ADS.admobId || ADS.test) : !!((ADS.adsenseClient && ADS.adsenseSlot) || ADS.test)
 
+// Faixa de separação entre a barra de abas e o anúncio (orientação da AdMob: não colar banner em botões)
+const AD_GAP = 8
 const setAdHeight = (px: number, withSafeArea = false) => {
   const root = document.documentElement
-  root.style.setProperty('--ad-h', px && withSafeArea ? `calc(${px}px + env(safe-area-inset-bottom, 0px))` : `${px}px`)
+  const h = px ? px + AD_GAP : 0
+  root.style.setProperty('--ad-h', h && withSafeArea ? `calc(${h}px + env(safe-area-inset-bottom, 0px))` : `${h}px`)
   root.classList.toggle('has-ad', px > 0)
 }
 
@@ -59,7 +68,7 @@ async function showNative(visible: boolean) {
   admobReady ??= initAdMob().then(async () => {
     await AdMob.addListener(BannerAdPluginEvents.SizeChanged, (s) => setAdHeight(s.height))
     await AdMob.showBanner({
-      adId: ADS.test || !ADS.admobId ? ADMOB_TEST_BANNER : ADS.admobId,
+      adId: ADS.test ? ADMOB_TEST_BANNER : ADS.admobId,
       adSize: BannerAdSize.ADAPTIVE_BANNER,
       position: BannerAdPosition.BOTTOM_CENTER,
       margin: 0,
