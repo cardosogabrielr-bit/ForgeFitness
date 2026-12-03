@@ -22,6 +22,7 @@ function Nav() {
 }
 
 const Progress = lazy(() => import('./pages/Progress'))
+const AiBuilder = lazy(() => import('./pages/AiBuilder'))
 
 export default function App() {
   return (
@@ -33,6 +34,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/fichas" element={<Plans />} />
+              <Route path="/fichas/ia" element={<Suspense fallback={null}><AiBuilder /></Suspense>} />
               <Route path="/fichas/:id" element={<PlanEditor />} />
               <Route path="/exercicios" element={<Library />} />
               <Route path="/sessao/:id" element={<SessionPage />} />

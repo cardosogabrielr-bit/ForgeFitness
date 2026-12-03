@@ -1,0 +1,231 @@
+import { db, uid, type Exercise, type Plan, type WorkoutItem } from './db'
+
+/* ---------- Configuração (fica só no aparelho) ---------- */
+
+export type Provider = 'anthropic' | 'openai' | 'gemini'
+
+export const PROVIDERS: Record<Provider, { label: string; model: string; keyUrl: string; keyHint: string }> = {
+  anthropic: { label: 'Claude (Anthropic)', model: 'claude-sonnet-5-5', keyUrl: 'https://console.anthropic.com/settings/keys', keyHint: 'sk-ant-…' },
+  openai: { label: 'ChatGPT (OpenAI)', model: 'gpt-5.6-terra', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-…' },
+  gemini: { label: 'Gemini (Google)', model: 'gemini-3.8-flash', keyUrl: 'https://aistudio.google.com/apikey', keyHint: 'AIza…' },
+}
+
+export interface AiConfig { provider: Provider; apiKey: string; model: string }
+
+export async function loadAiConfig(): Promise<AiConfig | null> {
+  return ((await db.meta.get('ai'))?.value as AiConfig) ?? null
+}
+export async function saveAiConfig(cfg: AiConfig | null) {
+  if (cfg) await db.meta.put({ key: 'ai', value: cfg })
+  else await db.meta.delete('ai')
+}
+
+/* ---------- Pedido ---------- */
+
+export interface AiRequest {
+  goal: string
+  level: string
+  daysPerWeek: number
+  minutes: number
+  equipment: string[]
+  focus: string
+  restrictions: string
+  extra: string
+}
+
+export interface AiPlan {
+  name: string
+  notes?: string
+  workouts: { name: string; items: { exerciseId: string; sets: number; reps: string; rest: number; notes?: string }[] }[]
+}
+
+const SCHEMA = {
+  type: 'object',
+  properties: {
+    name: { type: 'string', description: 'Nome curto da ficha' },
+    notes: { type: 'string', description: 'Explicação da divisão, frequência e progressão (2 a 5 frases)' },
+    workouts: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Ex.: "Treino A — Inferiores"' },
+          items: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                exerciseId: { type: 'string', description: 'ID exato do catálogo' },
+                sets: { type: 'integer' },
+                reps: { type: 'string', description: 'Ex.: "8-12" ou "10"' },
+                rest: { type: 'integer', description: 'Descanso em segundos' },
+                notes: { type: 'string', description: 'Dica curta opcional' },
+              },
+              required: ['exerciseId', 'sets', 'reps', 'rest'],
+            },
+          },
+        },
+        required: ['name', 'items'],
+      },
+    },
+  },
+  required: ['name', 'workouts'],
+}
+
+function buildPrompt(req: AiRequest, catalog: Exercise[]) {
+  const lines = catalog.map((e) =>
+    [e.id, e.name, e.muscle, e.equipmentDetail ?? e.equipment, e.tier ? `tier ${e.tier}` : '', e.focus ?? ''].filter(Boolean).join(' | '),
+  )
+  const system = `Você é um treinador de musculação experiente que monta fichas de treino em português do Brasil.
+Regras obrigatórias:
+- Use SOMENTE exercícios do catálogo fornecido, referenciando o ID exato (coluna 1). Nunca invente IDs.
+- Respeite o equipamento disponível e as restrições/limitações informadas; na dúvida, escolha a opção mais segura.
+- Quando houver tier (S+ > S > A > B > C > D > F), prefira os de tier mais alto para o mesmo objetivo.
+- Monte exatamente um treino por dia de treino na semana e ajuste o volume ao tempo disponível por sessão.
+- Ordene os exercícios de forma lógica (compostos/mais pesados primeiro).
+- Responda apenas com o JSON no formato pedido.`
+  const user = `Perfil e objetivo:
+- Objetivo: ${req.goal}
+- Nível: ${req.level}
+- Dias de treino por semana: ${req.daysPerWeek}
+- Tempo por sessão: ${req.minutes} minutos
+- Equipamento disponível: ${req.equipment.length ? req.equipment.join(', ') : 'academia completa'}
+- Prioridade muscular: ${req.focus || 'equilibrado'}
+- Restrições / lesões: ${req.restrictions || 'nenhuma informada'}
+- Observações: ${req.extra || '—'}
+
+Catálogo (ID | nome | grupo | equipamento | tier | foco):
+${lines.join('\n')}
+
+Formato de resposta (JSON):
+${JSON.stringify(SCHEMA)}`
+  return { system, user }
+}
+
+/* ---------- Chamadas aos provedores (direto do navegador) ---------- */
+
+class AiError extends Error {}
+
+async function check(res: Response) {
+  if (res.ok) return res.json()
+  let detail = ''
+  try { const j = await res.json(); detail = j.error?.message ?? j.message ?? '' } catch { /* sem corpo */ }
+  if (res.status === 401 || res.status === 403) throw new AiError('Chave de API inválida ou sem permissão.' + (detail ? ` (${detail})` : ''))
+  if (res.status === 404) throw new AiError(`Modelo não encontrado. Confira o nome do modelo.${detail ? ` (${detail})` : ''}`)
+  if (res.status === 429) throw new AiError('Limite de uso atingido ou conta sem créditos. Tente de novo em instantes.')
+  throw new AiError(`Erro ${res.status} do provedor de IA.${detail ? ` ${detail}` : ''}`)
+}
+
+function parseJson(text: string): unknown {
+  const start = text.indexOf('{'); const end = text.lastIndexOf('}')
+  if (start < 0 || end < start) throw new AiError('A IA não devolveu uma ficha válida. Tente gerar de novo.')
+  return JSON.parse(text.slice(start, end + 1))
+}
+
+async function callAnthropic(cfg: AiConfig, system: string, user: string) {
+  const data = await check(await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': cfg.apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
+    body: JSON.stringify({
+      model: cfg.model, max_tokens: 8000, system,
+      messages: [{ role: 'user', content: user }],
+      tools: [{ name: 'criar_ficha', description: 'Registra a ficha de treino montada', input_schema: SCHEMA }],
+      tool_choice: { type: 'tool', name: 'criar_ficha' },
+    }),
+  }))
+  const tool = data.content?.find((b: { type: string }) => b.type === 'tool_use')
+  if (!tool) throw new AiError('A IA não devolveu uma ficha válida. Tente gerar de novo.')
+  return tool.input
+}
+
+async function callOpenAI(cfg: AiConfig, system: string, user: string) {
+  const data = await check(await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.apiKey}` },
+    body: JSON.stringify({
+      model: cfg.model,
+      response_format: { type: 'json_object' },
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+    }),
+  }))
+  return parseJson(data.choices?.[0]?.message?.content ?? '')
+}
+
+async function callGemini(cfg: AiConfig, system: string, user: string) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`
+  const data = await check(await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.apiKey },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts: [{ text: user }] }],
+      generationConfig: { responseMimeType: 'application/json' },
+    }),
+  }))
+  const text = (data.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('')
+  return parseJson(text)
+}
+
+/* ---------- Validação ---------- */
+
+const clamp = (n: unknown, min: number, max: number, def: number) => {
+  const v = Math.round(Number(n)); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def
+}
+
+export interface GenerateResult { plan: AiPlan; dropped: string[] }
+
+function sanitize(raw: unknown, valid: Set<string>): GenerateResult {
+  const r = raw as Partial<AiPlan>
+  const dropped: string[] = []
+  const workouts = (Array.isArray(r?.workouts) ? r.workouts : [])
+    .map((w, i) => ({
+      name: String(w?.name || `Treino ${'ABCDEFG'[i] ?? i + 1}`).slice(0, 80),
+      items: (Array.isArray(w?.items) ? w.items : []).filter((it) => {
+        const ok = valid.has(String(it?.exerciseId))
+        if (!ok) dropped.push(String(it?.exerciseId))
+        return ok
+      }).map((it) => ({
+        exerciseId: String(it.exerciseId),
+        sets: clamp(it.sets, 1, 10, 3),
+        reps: String(it.reps ?? '10').slice(0, 12),
+        rest: clamp(it.rest, 0, 600, 90),
+        notes: it.notes ? String(it.notes).slice(0, 200) : undefined,
+      })),
+    }))
+    .filter((w) => w.items.length)
+  if (!workouts.length) throw new AiError('A IA não devolveu nenhum exercício do catálogo. Tente gerar de novo.')
+  return { plan: { name: String(r.name || 'Ficha gerada por IA').slice(0, 80), notes: r.notes ? String(r.notes) : undefined, workouts }, dropped }
+}
+
+export async function generatePlan(cfg: AiConfig, req: AiRequest): Promise<GenerateResult> {
+  const catalog = (await db.exercises.toArray()).filter((e) => !e.hidden)
+  const { system, user } = buildPrompt(req, catalog)
+  const call = { anthropic: callAnthropic, openai: callOpenAI, gemini: callGemini }[cfg.provider]
+  let raw: unknown
+  try { raw = await call(cfg, system, user) }
+  catch (e) {
+    if (e instanceof AiError) throw e
+    if (e instanceof SyntaxError) throw new AiError('A IA devolveu uma resposta incompleta. Tente gerar de novo.')
+    throw new AiError('Não foi possível conectar ao provedor de IA. Verifique a internet.')
+  }
+  return sanitize(raw, new Set(catalog.map((e) => e.id)))
+}
+
+export async function savePlan(p: AiPlan, makeActive: boolean): Promise<string> {
+  const now = Date.now()
+  if (makeActive) await db.plans.toCollection().modify((x) => { x.active = false })
+  const plan: Plan = {
+    id: uid(), name: p.name, notes: p.notes, active: makeActive, createdAt: now, updatedAt: now,
+    workouts: p.workouts.map((w) => ({
+      id: uid(), name: w.name,
+      items: w.items.map((it): WorkoutItem => ({ uid: uid(), ...it })),
+    })),
+  }
+  await db.plans.add(plan)
+  return plan.id
+}

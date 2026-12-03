@@ -28,13 +28,16 @@ export default function Plans() {
           <h1>Fichas</h1>
           <div className="sub">Monte seus treinos A, B, C…</div>
         </div>
-        <button className="btn primary" onClick={async () => nav(`/fichas/${await createPlan()}`)}><Icon.plus /> Nova ficha</button>
+        <div className="row">
+          <button className="btn" onClick={() => nav('/fichas/ia')}>✨ Montar com IA</button>
+          <button className="btn primary" onClick={async () => nav(`/fichas/${await createPlan()}`)}><Icon.plus /> Nova</button>
+        </div>
       </div>
 
       {!plans.length && (
         <div className="empty">
           <h3>Nenhuma ficha ainda</h3>
-          <p>Crie sua primeira ficha e adicione os exercícios de cada treino.</p>
+          <p>Crie sua primeira ficha do zero ou deixe a IA montar uma com base no seu objetivo.</p>
         </div>
       )}
 

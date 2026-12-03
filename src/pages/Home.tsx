@@ -62,6 +62,7 @@ export default function Home() {
           <button className="btn primary" style={{ marginTop: 10 }} onClick={async () => nav(`/fichas/${await createPlan()}`)}>
             <Icon.plus /> Criar ficha
           </button>
+          <button className="btn" style={{ marginTop: 10, marginLeft: 8 }} onClick={() => nav('/fichas/ia')}>✨ Montar com IA</button>
         </div>
       ) : (
         <>

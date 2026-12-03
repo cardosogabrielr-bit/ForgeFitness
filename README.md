@@ -20,6 +20,17 @@ App de treino com **um único código** para três plataformas:
 - **Registro de execução** — cargas pré-preenchidas com a última vez, check por série, timer de descanso automático (com bipe e vibração no Android), séries/exercícios extras
 - **Histórico e progresso** — volume semanal, recorde e 1RM estimado (Epley) por exercício, sequência de semanas, backup JSON (exportar/importar)
 
+## Montar ficha com IA
+Em **Fichas → ✨ Montar com IA**, o usuário escolhe o provedor, cola a própria chave de API e preenche o objetivo, o nível, os dias por semana, o tempo por treino, o equipamento e as limitações. A IA monta a ficha **usando só exercícios da biblioteca**: o app envia o catálogo com IDs e tiers, descarta qualquer ID que não exista e mostra uma prévia antes de salvar.
+
+| Provedor | Modelo padrão (editável) | Onde gerar a chave |
+|---|---|---|
+| Claude (Anthropic) | `claude-sonnet-5-5` | console.anthropic.com |
+| ChatGPT (OpenAI) | `gpt-5.6-terra` | platform.openai.com |
+| Gemini (Google) | `gemini-3.8-flash` | aistudio.google.com |
+
+A chave fica salva só no aparelho (IndexedDB) e as chamadas saem direto do navegador para o provedor, sem servidor intermediário. Como cada usuário usa a própria chave, o uso é cobrado na conta dele no provedor. O código está em `src/ai.ts`.
+
 ## Stack
 React 19 + TypeScript + Vite · Dexie (IndexedDB, offline) · Recharts · vite-plugin-pwa · Capacitor 9
 
