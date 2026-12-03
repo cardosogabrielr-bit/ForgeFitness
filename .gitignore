@@ -34,3 +34,4 @@ android/app/release
 # Ambiente
 .env
 .env.*
+!.env.example

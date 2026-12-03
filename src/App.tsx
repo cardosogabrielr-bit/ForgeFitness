@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { Icon, RestTimerProvider } from './ui'
 import { useProfile } from './hooks'
+import { AdBanner } from './ads'
 import Home from './pages/Home'
 import Plans from './pages/Plans'
 import PlanEditor from './pages/PlanEditor'
@@ -14,9 +15,16 @@ const Profile = lazy(() => import('./pages/Profile'))
 const AiBuilder = lazy(() => import('./pages/AiBuilder'))
 const L = ({ children }: { children: ReactNode }) => <Suspense fallback={null}>{children}</Suspense>
 
+const hideNav = (path: string) => path.startsWith('/sessao/') || path === '/bem-vindo'
+
+function Ads() {
+  const loc = useLocation()
+  return <AdBanner visible={!hideNav(loc.pathname)} />
+}
+
 function Nav() {
   const loc = useLocation()
-  if (loc.pathname.startsWith('/sessao/') || loc.pathname === '/bem-vindo') return null
+  if (hideNav(loc.pathname)) return null
   return (
     <nav className="nav">
       <div className="brand"><img src="./favicon.svg" alt="" /> FORGE</div>
@@ -44,6 +52,7 @@ export default function App() {
       <RestTimerProvider>
         <div className="app">
           <Nav />
+          <Ads />
           <main className="main">
             <Gate>
               <Routes>

@@ -31,6 +31,18 @@ Toda chamada à IA leva o arquivo [`src/ia/guia-mestre.md`](src/ia/guia-mestre.m
 
 Para mudar o comportamento da IA, edite o guia: é um Markdown comum e não exige mudar código.
 
+## Anúncios
+Um banner fixo fica **abaixo da barra de abas** no celular e no rodapé no PC. Ele some durante o treino e no onboarding, e quando não há nenhum ID configurado nenhum espaço é reservado. O código está em `src/ads.tsx`.
+
+| Onde | Rede | Configuração |
+|---|---|---|
+| App Android | AdMob (`@capacitor-community/admob`) | `VITE_ADMOB_BANNER_ANDROID` no `.env` antes do build do app. No `android/app/src/main/AndroidManifest.xml`, dentro de `<application>`: `<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-XXXX~YYYY"/>` |
+| Web/PWA | AdSense | Variáveis `ADSENSE_CLIENT` e `ADSENSE_SLOT` em **Settings → Secrets and variables → Actions → Variables**. Também é preciso um `ads.txt` na raiz do domínio |
+
+**Modo de teste:** abra o app com `?ads=teste` (ex.: `…/ForgeFitness/?ads=teste`) para ver o espaço do banner. No Android, o modo de teste usa o bloco de teste oficial do Google. Para desligar, use `?ads=off`. Nunca clique nos seus próprios anúncios reais: isso pode suspender a conta.
+
+O app pede consentimento pelo UMP (AdMob) quando a lei exige. Na Play Store, marque "Contém anúncios" na ficha do app.
+
 ## Montar ficha com IA
 Em **Fichas → ✨ Montar com IA**, o usuário escolhe o provedor, cola a própria chave de API e preenche o objetivo, o nível, os dias por semana, o tempo por treino, o equipamento e as limitações. A IA monta a ficha **usando só exercícios da biblioteca**: o app envia o catálogo com IDs e tiers, descarta qualquer ID que não exista e mostra uma prévia antes de salvar.
 
