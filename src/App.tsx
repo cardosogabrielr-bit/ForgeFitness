@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { Icon, RestTimerProvider } from './ui'
-import { useProfile } from './hooks'
+import { onboarding, useProfile } from './hooks'
 import { AdBanner } from './ads'
 import Home from './pages/Home'
 import Plans from './pages/Plans'
@@ -42,7 +42,7 @@ function Gate({ children }: { children: ReactNode }) {
   const profile = useProfile()
   const loc = useLocation()
   if (profile === undefined) return null
-  if (!profile?.onboardedAt && loc.pathname !== '/bem-vindo') return <Navigate to="/bem-vindo" replace />
+  if (!profile?.onboardedAt && !onboarding.done && loc.pathname !== '/bem-vindo') return <Navigate to="/bem-vindo" replace />
   return <>{children}</>
 }
 

@@ -282,3 +282,12 @@ details.how[open] summary { margin-bottom: 10px; }
 .has-ad .nav { padding-bottom: 0; height: var(--nav-h); }
 .has-ad .main { padding-bottom: calc(var(--nav-h) + 24px + var(--ad-h)); }
 @media (min-width: 900px) { .has-ad .main { padding-bottom: calc(60px + var(--ad-h)); } .has-ad .nav { height: calc(100dvh - var(--ad-h)); } }
+
+/* Conta */
+.google-btn { background: #fff; color: #1f1f1f; border-color: #fff; }
+.google-btn:hover { filter: brightness(0.95); }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.8rem; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.linklike { background: none; border: 0; padding: 4px; color: var(--accent); font-weight: 600; cursor: pointer; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+img.avatar { object-fit: cover; }

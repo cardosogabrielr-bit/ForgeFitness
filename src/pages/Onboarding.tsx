@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { db, DEFAULT_PROFILE, getProfile, saveProfile, uid, type Profile } from '../db'
 import { Choice, MultiChoice } from '../components/fields'
 import { DAYS, EQUIP, EXPERIENCE, GOAL_HINT, GOALS, LEVELS, LOCATIONS, MINUTES, SEXES } from '../options'
-import { Icon } from '../ui'
+import { Icon, Modal } from '../ui'
+import { LoginPanel, useCloud } from '../components/account'
+import { onboarding, useProfile } from '../hooks'
 
 interface Draft extends Profile { weight?: number }
 
@@ -20,6 +22,13 @@ export default function Onboarding() {
   const nav = useNavigate()
   const [d, setD] = useState<Draft>({ ...DEFAULT_PROFILE })
   const [step, setStep] = useState(0)
+  const [login, setLogin] = useState(false)
+  const cloud = useCloud()
+  const live = useProfile()
+  // Entrou numa conta que já tem perfil completo: pula o onboarding
+  useEffect(() => {
+    if (cloud.user && cloud.status === 'synced' && live?.onboardedAt && step === 0) nav('/', { replace: true })
+  }, [cloud.user, cloud.status, live?.onboardedAt, step, nav])
   useEffect(() => { getProfile().then((p) => p && setD((x) => ({ ...x, ...p }))) }, [])
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }))
   const num = (v: string) => (v === '' ? undefined : Number(v.replace(',', '.')))
@@ -28,7 +37,15 @@ export default function Onboarding() {
     {
       title: 'Bem-vindo ao FORGE',
       sub: 'Algumas perguntas rápidas para montar seu perfil. Leva menos de 2 minutos e você pode mudar tudo depois.',
-      body: <div className="hero-emblem"><img src="./favicon.svg" alt="" /></div>,
+      body: (
+        <>
+          <div className="hero-emblem"><img src="./favicon.svg" alt="" /></div>
+          {cloud.status !== 'off' && !cloud.user && (
+            <button className="btn ghost block" onClick={() => setLogin(true)}>Já tenho conta: entrar</button>
+          )}
+          {cloud.user && <p className="small muted" style={{ textAlign: 'center', margin: 0 }}>Conectado como {cloud.user.email}. Buscando seus dados…</p>}
+        </>
+      ),
     },
     {
       title: 'Como podemos te chamar?',
@@ -127,15 +144,23 @@ export default function Onboarding() {
       const today = (await db.bodyLogs.toArray()).find((l) => new Date(l.date).toDateString() === new Date().toDateString())
       await db.bodyLogs.put({ ...(today ?? {}), id: today?.id ?? uid(), date: today?.date ?? Date.now(), weight, updatedAt: Date.now() })
     }
+    onboarding.done = true
     nav(dest, { replace: true })
   }
-  const skip = async () => { await saveProfile({ onboardedAt: Date.now() }); nav('/', { replace: true }) }
+  const skip = async () => { await saveProfile({ onboardedAt: Date.now() }); onboarding.done = true; nav('/', { replace: true }) }
+
+  const loginModal = login && (
+    <Modal title="Entrar no FORGE" onClose={() => setLogin(false)}>
+      <LoginPanel onDone={() => setLogin(false)} />
+    </Modal>
+  )
 
   const last = step === steps.length
   const s = steps[step]
 
   return (
     <div className="onboarding">
+      {loginModal}
       <div className="row" style={{ marginBottom: 18 }}>
         {step > 0 && <button className="btn ghost sm" onClick={() => setStep(step - 1)}><Icon.back /> Voltar</button>}
         <div className="spacer" />
@@ -167,6 +192,9 @@ export default function Onboarding() {
           <button className="btn primary block" style={{ minHeight: 52 }} onClick={() => finish('/fichas/ia')}>✨ Montar minha ficha com IA</button>
           <button className="btn block" onClick={() => finish('/fichas')}>Montar minha ficha manualmente</button>
           <button className="btn ghost block" onClick={() => finish('/')}>Explorar o app primeiro</button>
+          {cloud.status !== 'off' && !cloud.user && (
+            <button className="btn ghost block" onClick={() => setLogin(true)}>Entrar para sincronizar entre aparelhos</button>
+          )}
         </div>
       )}
     </div>

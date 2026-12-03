@@ -17,3 +17,6 @@ export function useGame() {
   const goal = profile?.daysPerWeek ?? DEFAULT_PROFILE.daysPerWeek
   return useMemo(() => (sessions ? { ...evaluate(sessions, goal), goal, sessions } : null), [sessions, goal])
 }
+
+/** Marca de sessão: o onboarding acabou de ser concluído (evita voltar para ele antes do banco confirmar o perfil) */
+export const onboarding = { done: false }

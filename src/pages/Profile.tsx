@@ -7,6 +7,7 @@ import {
   type BodyLog, type Profile as P,
 } from '../db'
 import { AiKeyCard, Choice, TrainingFields } from '../components/fields'
+import { AccountCard } from '../components/account'
 import { useGame, useProfile } from '../hooks'
 import { SEXES } from '../options'
 import { fmtDate, Icon, Modal } from '../ui'
@@ -76,6 +77,8 @@ function ProfileInner({ initial }: { initial: P }) {
           </div>
         )}
       </div>
+
+      <AccountCard />
 
       {/* Corpo */}
       <div className="section-title">Corpo</div>
@@ -161,7 +164,7 @@ function ProfileInner({ initial }: { initial: P }) {
       <div className="section-title">Seus dados</div>
       <div className="card stack">
         <p className="small muted" style={{ margin: 0 }}>
-          Tudo fica salvo neste aparelho. Exporte um backup para levar para outro dispositivo. A chave de IA não entra no backup.
+          Os dados ficam salvos neste aparelho e, se você entrou na conta, também na nuvem. O backup é uma cópia extra em arquivo. A chave de IA não entra no backup nem na nuvem.
         </p>
         <div className="row wrap">
           <button className="btn" onClick={doExport}>Exportar backup</button>

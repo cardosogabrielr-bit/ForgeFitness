@@ -103,9 +103,28 @@ O catálogo vem da planilha **Banco de Dados de Exercícios - App Fitness** (Goo
 
 Quando a planilha passa a cobrir um grupo muscular, os exercícios básicos desse grupo somem da biblioteca, exceto os que já estão em alguma ficha.
 
-## Dados entre aparelhos (v1)
-Nesta versão os dados ficam no aparelho. Para montar no PC e treinar no iPhone: **Progresso → Exportar backup** no PC e **Importar backup** no iPhone.
-A próxima etapa natural é login + sincronização (Supabase ou Firebase), que é também o que libera o uso público.
+## Login e sincronização (Firebase)
+O login é **opcional**: sem conta, o app funciona offline só no aparelho. Com conta (Google ou e-mail e senha), os dados sincronizam em tempo real entre celular, PC e web.
+
+- **Local-first:** o banco do aparelho (IndexedDB) continua sendo a fonte do app. Ganchos do Dexie enviam cada mudança e listeners do Firestore aplicam as mudanças vindas de outros aparelhos (`src/cloud/sync.ts`).
+- **Conflitos:** vale a versão mais recente (`updatedAt`). Exclusões viram "lápides" para propagar entre aparelhos. Na primeira vez que um aparelho entra numa conta, o perfil da nuvem tem prioridade sobre o local.
+- **O que sincroniza:** perfil, medidas, fichas, treinos, exercícios personalizados e anotações. **A chave de IA nunca sai do aparelho.**
+- **Estrutura:** `users/{uid}/{plans|sessions|exercises|bodyLogs|meta}/{id}` → `{ updatedAt, deleted, json }`.
+- **Segurança:** `firestore.rules` garante que cada usuário só acessa os próprios dados.
+
+**Configuração (uma vez):**
+1. Em console.firebase.google.com, crie um projeto e um app **Web**.
+2. Em **Authentication → Método de login**, ative **Google** e **E-mail/senha**.
+3. Em **Authentication → Configurações → Domínios autorizados**, adicione `cardosogabrielr-bit.github.io`.
+4. Crie o **Firestore Database** e cole o conteúdo de `firestore.rules` na aba **Regras**.
+5. Copie a configuração do app Web para variáveis do GitHub Actions (`FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_APP_ID`) e para o `.env` local. Esses valores não são segredos.
+
+Sem essa configuração, o cartão de login simplesmente não aparece.
+
+**Android:** o login com e-mail e senha funciona no app. O "Continuar com Google" usa uma janela pop-up que não abre no app Android; para isso será preciso o plugin nativo `@capacitor-firebase/authentication` (próxima etapa).
+
+## Dados entre aparelhos (backup)
+Com login, a sincronização é automática. Sem login, ainda dá para levar os dados de um aparelho para outro com **Perfil → Exportar backup** e **Importar backup**.
 
 ## Estrutura
 ```
