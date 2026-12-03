@@ -1,0 +1,216 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { byTierThenName, db, MUSCLES, type Exercise } from './db'
+
+/* ---------- Ícones (SVG inline, sem dependências) ---------- */
+const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+export const Icon = {
+  dumbbell: () => <svg viewBox="0 0 24 24" {...p}><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12" /></svg>,
+  list: () => <svg viewBox="0 0 24 24" {...p}><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg>,
+  book: () => <svg viewBox="0 0 24 24" {...p}><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2.5zM20 19v3H6" /></svg>,
+  chart: () => <svg viewBox="0 0 24 24" {...p}><path d="M3 3v18h18M7 15l4-4 3 3 5-6" /></svg>,
+  plus: () => <svg viewBox="0 0 24 24" {...p}><path d="M12 5v14M5 12h14" /></svg>,
+  check: () => <svg viewBox="0 0 24 24" {...p} strokeWidth={3}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>,
+  trash: () => <svg viewBox="0 0 24 24" {...p}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>,
+  up: () => <svg viewBox="0 0 24 24" {...p}><path d="M6 15l6-6 6 6" /></svg>,
+  down: () => <svg viewBox="0 0 24 24" {...p}><path d="M6 9l6 6 6-6" /></svg>,
+  back: () => <svg viewBox="0 0 24 24" {...p}><path d="M15 18l-6-6 6-6" /></svg>,
+  play: () => <svg viewBox="0 0 24 24" {...p}><path d="M7 5l12 7-12 7z" /></svg>,
+  x: () => <svg viewBox="0 0 24 24" {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>,
+  copy: () => <svg viewBox="0 0 24 24" {...p}><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h8" /></svg>,
+  search: () => <svg viewBox="0 0 24 24" {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>,
+}
+
+export const initials = (name: string) =>
+  name.split(/\s+/).filter((w) => w.length > 2).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || name.slice(0, 2).toUpperCase()
+
+/* ---------- Mapa de exercícios ---------- */
+export function useExerciseMap() {
+  const list = useLiveQuery(() => db.exercises.toArray(), [])
+  return useMemo(() => new Map((list ?? []).map((e) => [e.id, e])), [list])
+}
+
+/* ---------- Modal ---------- */
+export function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [onClose])
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div className="row">
+          <h2>{title}</h2>
+          <div className="spacer" />
+          <button className="btn icon ghost" onClick={onClose} aria-label="Fechar"><Icon.x /></button>
+        </div>
+        <div className="body">{children}</div>
+        {footer && <div style={{ marginTop: 12 }}>{footer}</div>}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Seletor de exercícios (multi) ---------- */
+export function ExercisePicker({ onClose, onPick }: { onClose: () => void; onPick: (ids: string[]) => void }) {
+  const all = useLiveQuery(() => db.exercises.toArray(), []) ?? []
+  const [q, setQ] = useState('')
+  const [muscle, setMuscle] = useState<string | null>(null)
+  const [sel, setSel] = useState<string[]>([])
+  const filtered = filterExercises(all, q, muscle)
+  const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
+
+  return (
+    <Modal
+      title="Adicionar exercícios"
+      onClose={onClose}
+      footer={
+        <button className="btn primary block" disabled={!sel.length} onClick={() => onPick(sel)}>
+          Adicionar {sel.length ? `(${sel.length})` : ''}
+        </button>
+      }
+    >
+      <div className="stack">
+        <input className="input" placeholder="Buscar exercício…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+        <MuscleChips value={muscle} onChange={setMuscle} />
+        <div className="list">
+          {filtered.map((e) => (
+            <div key={e.id} className={'list-item pick' + (sel.includes(e.id) ? ' sel' : '')} onClick={() => toggle(e.id)}>
+              <div className="avatar">{sel.includes(e.id) ? sel.indexOf(e.id) + 1 : initials(e.name)}</div>
+              <div className="spacer">
+                <div style={{ fontWeight: 600 }}>{e.name}</div>
+                <div className="small muted">{e.focus ?? e.muscle} · {e.equipment}</div>
+              </div>
+              <TierBadge tier={e.tier} />
+            </div>
+          ))}
+          {!filtered.length && <p className="muted small">Nenhum exercício encontrado. Crie um na Biblioteca.</p>}
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+export function MuscleChips({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
+  return (
+    <div className="chips">
+      <button className={'chip' + (value === null ? ' on' : '')} onClick={() => onChange(null)}>Todos</button>
+      {MUSCLES.map((m) => (
+        <button key={m} className={'chip' + (value === m ? ' on' : '')} onClick={() => onChange(value === m ? null : m)}>{m}</button>
+      ))}
+    </div>
+  )
+}
+
+const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+export function filterExercises(all: Exercise[], q: string, muscle: string | null) {
+  const nq = norm(q.trim())
+  return all
+    .filter((e) => !e.hidden && (!muscle || e.muscle === muscle) &&
+      (!nq || norm(e.name).includes(nq) || (e.nameEn && norm(e.nameEn).includes(nq))))
+    .sort(byTierThenName)
+}
+
+/* ---------- Tier ---------- */
+const TIER_COLORS: Record<string, string> = {
+  'S+': '#ff6b2c', S: '#ff9a3c', A: '#3ccf8e', B: '#4ea8ff', C: '#a28bff', D: '#8d95a6', F: '#ff5c6c',
+}
+export function TierBadge({ tier }: { tier?: string }) {
+  if (!tier) return null
+  const c = TIER_COLORS[tier] ?? '#8d95a6'
+  return <span className="tier" style={{ color: c, background: c + '22', borderColor: c + '55' }}>{tier}</span>
+}
+
+/* ---------- Ficha técnica do exercício (catálogo) ---------- */
+export function ExerciseInfo({ ex }: { ex: Exercise }) {
+  if (!ex.catalog) return ex.notes ? <p className="small" style={{ margin: 0 }}>{ex.notes}</p> : null
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="row wrap">
+        <TierBadge tier={ex.tier} />
+        {ex.highlight && <span className="tag accent">★ {ex.highlight}</span>}
+        {ex.nameEn && <span className="small muted">{ex.nameEn}</span>}
+      </div>
+      <dl className="info">
+        {ex.focus && <><dt>Foco</dt><dd>{ex.focus}</dd></>}
+        {ex.pattern && <><dt>Movimento</dt><dd>{ex.pattern}</dd></>}
+        {ex.equipmentDetail && <><dt>Equipamento</dt><dd>{ex.equipmentDetail}</dd></>}
+      </dl>
+      {ex.tips && <div className="tip">💡 {ex.tips}</div>}
+      {ex.videoUrl && (
+        <a className="btn sm" href={ex.videoUrl} target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start' }}>
+          <Icon.play /> Ver no vídeo{ex.videoTime ? ` (${ex.videoTime})` : ''}{ex.source ? ` · ${ex.source}` : ''}
+        </a>
+      )}
+    </div>
+  )
+}
+
+/* ---------- Timer de descanso global ---------- */
+interface TimerCtx { start: (seconds: number) => void; stop: () => void }
+const Ctx = createContext<TimerCtx>({ start: () => {}, stop: () => {} })
+export const useRestTimer = () => useContext(Ctx)
+
+function beep() {
+  try {
+    const ac = new AudioContext()
+    ;[0, 0.25, 0.5].forEach((t) => {
+      const o = ac.createOscillator(); const g = ac.createGain()
+      o.frequency.value = 880; o.connect(g); g.connect(ac.destination)
+      g.gain.setValueAtTime(0.25, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + t + 0.2)
+      o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.2)
+    })
+  } catch { /* sem áudio */ }
+  navigator.vibrate?.([200, 100, 200])
+}
+
+export function RestTimerProvider({ children }: { children: ReactNode }) {
+  const [end, setEnd] = useState<number | null>(null)
+  const [total, setTotal] = useState(0)
+  const [now, setNow] = useState(Date.now())
+  const fired = useRef(false)
+
+  useEffect(() => {
+    if (!end) return
+    const t = setInterval(() => setNow(Date.now()), 250)
+    return () => clearInterval(t)
+  }, [end])
+
+  const left = end ? Math.round((end - now) / 1000) : 0
+  useEffect(() => {
+    if (end && left <= 0 && !fired.current) { fired.current = true; beep() }
+  }, [end, left])
+
+  const start = useCallback((s: number) => { fired.current = false; setTotal(s); setNow(Date.now()); setEnd(Date.now() + s * 1000) }, [])
+  const stop = useCallback(() => setEnd(null), [])
+  const value = useMemo(() => ({ start, stop }), [start, stop])
+  const abs = Math.abs(left)
+  const fmt = `${left < 0 ? '+' : ''}${Math.floor(abs / 60)}:${String(abs % 60).padStart(2, '0')}`
+
+  return (
+    <Ctx.Provider value={value}>
+      {children}
+      {end && (
+        <div className={'timer' + (left <= 0 ? ' over' : '')}>
+          <div>
+            <div className="small muted" style={{ fontWeight: 600 }}>{left > 0 ? 'Descanso' : 'Bora, próxima série!'}</div>
+            <div className="t">{fmt}</div>
+          </div>
+          <div className="spacer">
+            <div className="progress-bar"><div style={{ width: `${Math.min(100, Math.max(0, (1 - left / total) * 100))}%` }} /></div>
+          </div>
+          <button className="btn sm" onClick={() => setEnd((e) => (e ?? Date.now()) + 15000)}>+15s</button>
+          <button className="btn icon sm ghost" onClick={stop} aria-label="Fechar timer"><Icon.x /></button>
+        </div>
+      )}
+    </Ctx.Provider>
+  )
+}
+
+export const fmtDate = (ts: number) => new Date(ts).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
+export const fmtDuration = (ms: number) => {
+  const m = Math.round(ms / 60000)
+  return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m} min`
+}
+export const fmtKg = (n: number) => (n >= 1000 ? `${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} t` : `${Math.round(n)} kg`)

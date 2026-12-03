@@ -1,2 +1,87 @@
-# ForgeFitness
-App and Web App for Fitness and Training
+# FORGE — Montador de Treinos
+
+App e web app de treino: monte fichas, registre a execução e acompanhe a evolução.
+
+**App online:** https://cardosogabrielr-bit.github.io/ForgeFitness/
+
+[![Build e deploy](../../actions/workflows/deploy.yml/badge.svg)](../../actions/workflows/deploy.yml)
+
+App de treino com **um único código** para três plataformas:
+
+| Plataforma | Como roda |
+|---|---|
+| iPhone | PWA (web app instalado pela tela de início do Safari) |
+| Android / Play Store | APK/AAB nativo via Capacitor |
+| PC | Mesmo app no navegador, com layout de desktop (menu lateral, editor em 2 colunas) |
+
+## Recursos da v1
+- **Biblioteca de exercícios** — 75 exercícios em PT-BR por grupo muscular e equipamento, busca sem acento, exercícios personalizados
+- **Montador de fichas** — fichas com treinos A/B/C…, séries, reps (aceita faixa "8-12"), carga, pausa, observações, reordenar, duplicar treino, ficha ativa
+- **Registro de execução** — cargas pré-preenchidas com a última vez, check por série, timer de descanso automático (com bipe e vibração no Android), séries/exercícios extras
+- **Histórico e progresso** — volume semanal, recorde e 1RM estimado (Epley) por exercício, sequência de semanas, backup JSON (exportar/importar)
+
+## Stack
+React 19 + TypeScript + Vite · Dexie (IndexedDB, offline) · Recharts · vite-plugin-pwa · Capacitor 9
+
+Todos os registros têm `id` (UUID) e `updatedAt`, prontos para sincronização na nuvem quando o app for aberto ao público.
+
+## Rodar no PC
+```bash
+npm install          # Node 24+ (exigido pelo Capacitor 9)
+npm run dev        # http://localhost:5173
+```
+
+## Publicação (GitHub Pages)
+A cada push na branch `main`, o GitHub Actions roda `npm run importar` e `npm run build` e publica o app em:
+https://cardosogabrielr-bit.github.io/ForgeFitness/
+
+Configuração única no repositório: **Settings → Pages → Source: GitHub Actions**.
+
+Pull requests só passam pelo build, sem publicar nada.
+
+## iPhone (PWA)
+Abra o endereço do GitHub Pages no **Safari** → Compartilhar → **Adicionar à Tela de Início**.
+
+Funciona offline depois do primeiro acesso.
+
+## Android (Play Store)
+Requer **Node 24+**, Android Studio e JDK 21.
+```bash
+npm run build
+npx cap add android      # só na primeira vez
+npx cap sync android     # sempre depois de cada build
+npx cap open android     # abre no Android Studio
+```
+No Android Studio: **Build → Generate Signed App Bundle**. Guarde a keystore (`.jks`) fora do repositório; o `.gitignore` já ignora esse arquivo. Se a keystore for perdida, não dá mais para publicar atualizações na Play Store.
+
+O resultado é o `.aab` que vai para o Play Console.
+Ícone nativo: `npx @capacitor/assets generate` (coloque um `assets/icon.png` 1024×1024 antes).
+
+## Banco de exercícios (planilha)
+O catálogo vem da planilha **Banco de Dados de Exercícios - App Fitness** (Google Sheets).
+1. Na planilha: Arquivo → Fazer download → CSV, uma vez em cada aba:
+   - aba `Exercicios` → salve como `data/exercicios.csv`
+   - aba `Videos_Fontes` → salve como `data/videos.csv`
+2. Rode `npm run importar`. Ele gera o arquivo `src/data/catalogo.json` e mostra um aviso se encontrar grupo muscular inválido, ID repetido ou vídeo que não existe na aba de vídeos.
+3. Rode `npm run build`. Ao abrir, o app sincroniza o catálogo sozinho e mantém as anotações pessoais de cada exercício.
+
+Quando a planilha passa a cobrir um grupo muscular, os exercícios básicos desse grupo somem da biblioteca, exceto os que já estão em alguma ficha.
+
+## Dados entre aparelhos (v1)
+Nesta versão os dados ficam no aparelho. Para montar no PC e treinar no iPhone: **Progresso → Exportar backup** no PC e **Importar backup** no iPhone.
+A próxima etapa natural é login + sincronização (Supabase ou Firebase), que é também o que libera o uso público.
+
+## Estrutura
+```
+src/
+  db.ts            modelo de dados, banco local, backup
+  seed.ts          exercícios iniciais
+  ui.tsx           ícones, modal, seletor de exercícios, timer de descanso
+  pages/
+    Home.tsx       tela Treinar (próximo treino sugerido, histórico recente)
+    Plans.tsx      lista de fichas
+    PlanEditor.tsx montador de fichas
+    Session.tsx    execução do treino
+    Library.tsx    biblioteca de exercícios
+    Progress.tsx   gráficos, recordes e backup
+```

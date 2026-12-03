@@ -1,0 +1,170 @@
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { db, doneSets, lastSetsFor, sessionVolume, uid, type Session, type SetLog } from '../db'
+import { ExerciseInfo, ExercisePicker, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap, useRestTimer } from '../ui'
+
+export default function SessionPage() {
+  const { id } = useParams()
+  const nav = useNavigate()
+  const exMap = useExerciseMap()
+  const timer = useRestTimer()
+  const [s, setS] = useState<Session | null>(null)
+  const [now, setNow] = useState(Date.now())
+  const [picking, setPicking] = useState(false)
+  const [prev, setPrev] = useState<Record<string, SetLog[] | null>>({})
+  const loaded = useRef(false)
+
+  useEffect(() => {
+    db.sessions.get(id!).then((x) => { if (x) { setS(x); loaded.current = true } else nav('/') })
+  }, [id, nav])
+
+  // Séries da última vez (referência ao lado)
+  useEffect(() => {
+    if (!s) return
+    s.entries.forEach((e) => {
+      if (e.exerciseId in prev) return
+      lastSetsFor(e.exerciseId).then((l) => setPrev((p) => ({ ...p, [e.exerciseId]: s.finishedAt ? null : l })))
+    })
+  }, [s, prev])
+
+  useEffect(() => {
+    if (!s || !loaded.current) return
+    const t = setTimeout(() => db.sessions.put({ ...s, updatedAt: Date.now() }), 250)
+    return () => clearTimeout(t)
+  }, [s])
+
+  useEffect(() => {
+    if (s?.finishedAt) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [s?.finishedAt])
+
+  if (!s) return null
+  const readOnly = !!s.finishedAt
+  const total = s.entries.reduce((a, e) => a + e.sets.length, 0)
+  const done = doneSets(s)
+  const edit = (fn: (x: Session) => void) => setS((x) => { if (!x) return x; const c = structuredClone(x); fn(c); return c })
+
+  const toggle = (ei: number, si: number) => {
+    const entry = s.entries[ei]
+    const willBeDone = !entry.sets[si].done
+    edit((x) => { x.entries[ei].sets[si].done = willBeDone })
+    if (willBeDone && entry.rest > 0) timer.start(entry.rest)
+  }
+  const setVal = (ei: number, si: number, k: 'reps' | 'load', v: string) =>
+    edit((x) => { x.entries[ei].sets[si][k] = v === '' ? null : +v })
+
+  const finish = async () => {
+    if (done === 0 && !confirm('Nenhuma série marcada. Finalizar mesmo assim?')) return
+    timer.stop()
+    const final = { ...s, finishedAt: Date.now(), updatedAt: Date.now() }
+    await db.sessions.put(final)
+    setS(final)
+  }
+  const discard = async () => {
+    if (!confirm(readOnly ? 'Excluir este treino do histórico?' : 'Descartar este treino?')) return
+    timer.stop()
+    loaded.current = false
+    await db.sessions.delete(s.id)
+    nav('/')
+  }
+
+  return (
+    <>
+      <div className="row" style={{ marginBottom: 10 }}>
+        <button className="btn ghost sm" onClick={() => nav(-1)}><Icon.back /> Voltar</button>
+        <div className="spacer" />
+        <button className="btn ghost sm danger" onClick={discard}><Icon.trash /> {readOnly ? 'Excluir' : 'Descartar'}</button>
+      </div>
+
+      <div className="page-head" style={{ marginTop: 0 }}>
+        <div>
+          <h1>{s.workoutName}</h1>
+          <div className="sub">
+            {readOnly
+              ? `${new Date(s.startedAt).toLocaleDateString('pt-BR')} · ${fmtDuration(s.finishedAt! - s.startedAt)} · ${fmtKg(sessionVolume(s))}`
+              : `${fmtDuration(now - s.startedAt)} · ${done}/${total} séries · ${fmtKg(sessionVolume(s))}`}
+          </div>
+        </div>
+      </div>
+      {!readOnly && <div className="progress-bar" style={{ marginBottom: 16 }}><div style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></div>}
+
+      <div className="stack">
+        {s.entries.map((e, ei) => {
+          const ex = exMap.get(e.exerciseId)
+          const last = prev[e.exerciseId]
+          const allDone = e.sets.length > 0 && e.sets.every((x) => x.done)
+          return (
+            <div key={e.uid} className="card" style={allDone ? { borderColor: 'rgba(60,207,142,.4)' } : undefined}>
+              <div className="row" style={{ marginBottom: 4 }}>
+                <h3 className="spacer">{ex?.name ?? 'Exercício removido'}</h3>
+                <TierBadge tier={ex?.tier} />
+                {!readOnly && (
+                  <button className="btn icon sm ghost" aria-label="Remover exercício"
+                    onClick={() => confirm('Remover exercício deste treino?') && edit((x) => { x.entries.splice(ei, 1) })}><Icon.x /></button>
+                )}
+              </div>
+              <div className="small muted" style={{ marginBottom: 12 }}>
+                Meta: {e.sets.length}× {e.targetReps} · descanso {e.rest}s
+                {last && ` · última: ${last.map((l) => `${l.load ?? 0}kg×${l.reps ?? 0}`).join(', ')}`}
+              </div>
+              {ex && (ex.catalog || ex.notes) && (
+                <details className="how" style={{ marginBottom: 12 }}>
+                  <summary>Como executar ▾</summary>
+                  <ExerciseInfo ex={ex} />
+                  {ex.catalog && ex.notes && <p className="small" style={{ marginBottom: 0 }}>📝 {ex.notes}</p>}
+                </details>
+              )}
+              <div className="set-head" style={{ marginBottom: 6 }}><span>#</span><span>kg</span><span>reps</span><span>✓</span></div>
+              <div className="stack" style={{ gap: 8 }}>
+                {e.sets.map((set, si) => (
+                  <div key={si} className={'set-row' + (set.done ? ' done' : '')}>
+                    <span className="n">{si + 1}</span>
+                    <input className="input" type="number" inputMode="decimal" step="0.5" value={set.load ?? ''} placeholder="0"
+                      disabled={readOnly} onChange={(ev) => setVal(ei, si, 'load', ev.target.value)} aria-label="Carga" />
+                    <input className="input" type="number" inputMode="numeric" value={set.reps ?? ''} placeholder="0"
+                      disabled={readOnly} onChange={(ev) => setVal(ei, si, 'reps', ev.target.value)} aria-label="Repetições" />
+                    <button className={'check' + (set.done ? ' on' : '')} disabled={readOnly} onClick={() => toggle(ei, si)} aria-label="Concluir série"><Icon.check /></button>
+                  </div>
+                ))}
+              </div>
+              {!readOnly && (
+                <div className="row" style={{ marginTop: 10 }}>
+                  <button className="btn sm ghost" onClick={() => edit((x) => {
+                    const sets = x.entries[ei].sets; const l = sets[sets.length - 1]
+                    sets.push({ reps: l?.reps ?? null, load: l?.load ?? null, done: false })
+                  })}><Icon.plus /> Série</button>
+                  {e.sets.length > 1 && (
+                    <button className="btn sm ghost" onClick={() => edit((x) => { x.entries[ei].sets.pop() })}>− Série</button>
+                  )}
+                </div>
+              )}
+            </div>
+          )
+        })}
+
+        {!readOnly && (
+          <>
+            <button className="btn block" onClick={() => setPicking(true)}><Icon.plus /> Exercício extra</button>
+            <button className="btn ok block" style={{ minHeight: 52, fontSize: '1.05rem' }} onClick={finish}><Icon.check /> Finalizar treino</button>
+          </>
+        )}
+        {readOnly && <button className="btn block" onClick={() => nav('/')}>Concluído — voltar ao início</button>}
+      </div>
+      <div style={{ height: 110 }} />
+
+      {picking && (
+        <ExercisePicker
+          onClose={() => setPicking(false)}
+          onPick={(ids) => {
+            edit((x) => ids.forEach((exerciseId) => x.entries.push({
+              uid: uid(), exerciseId, targetReps: '10', rest: 90,
+              sets: Array.from({ length: 3 }, () => ({ reps: null, load: null, done: false })),
+            })))
+            setPicking(false)
+          }}
+        />
+      )}
+    </>
+  )
+}
