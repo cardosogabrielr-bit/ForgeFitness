@@ -53,6 +53,7 @@ Em **Fichas → ✨ Montar com IA**, o usuário escolhe o provedor, cola a próp
 | Claude (Anthropic) | `claude-sonnet-5-5` | console.anthropic.com |
 | ChatGPT (OpenAI) | `gpt-5.6-terra` | platform.openai.com |
 | Gemini (Google) | `gemini-3.8-flash` | aistudio.google.com |
+| DeepSeek | `deepseek-flash` | platform.deepseek.com |
 
 A chave fica salva só no aparelho (IndexedDB) e as chamadas saem direto do navegador para o provedor, sem servidor intermediário. Como cada usuário usa a própria chave, o uso é cobrado na conta dele no provedor. O código está em `src/ai.ts`.
 

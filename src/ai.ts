@@ -3,11 +3,12 @@ import { buildContext, GUIA_MESTRE } from './ia/contexto'
 
 /* ---------- Configuração (fica só no aparelho) ---------- */
 
-export type Provider = 'anthropic' | 'openai' | 'gemini'
+export type Provider = 'anthropic' | 'openai' | 'gemini' | 'deepseek'
 
 export const PROVIDERS: Record<Provider, { label: string; model: string; keyUrl: string; keyHint: string }> = {
   anthropic: { label: 'Claude (Anthropic)', model: 'claude-sonnet-5-5', keyUrl: 'https://console.anthropic.com/settings/keys', keyHint: 'sk-ant-…' },
   openai: { label: 'ChatGPT (OpenAI)', model: 'gpt-5.6-terra', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-…' },
+  deepseek: { label: 'DeepSeek', model: 'deepseek-flash', keyUrl: 'https://platform.deepseek.com/api_keys', keyHint: 'sk-…' },
   gemini: { label: 'Gemini (Google)', model: 'gemini-3.8-flash', keyUrl: 'https://aistudio.google.com/apikey', keyHint: 'AIza…' },
 }
 
@@ -132,6 +133,22 @@ async function callOpenAI(cfg: AiConfig, system: string, user: string) {
   return parseJson(data.choices?.[0]?.message?.content ?? '')
 }
 
+// API compatível com a da OpenAI
+async function callDeepSeek(cfg: AiConfig, system: string, user: string) {
+  const data = await check(await fetch('https://api.deepseek.com/chat/completions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.apiKey}` },
+    body: JSON.stringify({
+      model: cfg.model,
+      response_format: { type: 'json_object' },
+      thinking: { type: 'disabled' }, // resposta mais rápida; a ficha não precisa de raciocínio longo
+      max_tokens: 8000,
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+    }),
+  }))
+  return parseJson(data.choices?.[0]?.message?.content ?? '')
+}
+
 async function callGemini(cfg: AiConfig, system: string, user: string) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`
   const data = await check(await fetch(url, {
@@ -180,12 +197,14 @@ function sanitize(raw: unknown, valid: Set<string>): GenerateResult {
 
 export async function generatePlan(cfg: AiConfig, extra = ''): Promise<GenerateResult> {
   const { system, user, validIds } = await buildPrompt(extra)
-  const call = { anthropic: callAnthropic, openai: callOpenAI, gemini: callGemini }[cfg.provider]
+  const call = { anthropic: callAnthropic, openai: callOpenAI, gemini: callGemini, deepseek: callDeepSeek }[cfg.provider]
   let raw: unknown
   try { raw = await call(cfg, system, user) }
   catch (e) {
     if (e instanceof AiError) throw e
     if (e instanceof SyntaxError) throw new AiError('A IA devolveu uma resposta incompleta. Tente gerar de novo.')
+    if (cfg.provider === 'deepseek' && navigator.onLine)
+      throw new AiError('A DeepSeek recusou a conexão vinda do navegador. Se a internet estiver ok, use outro provedor (Gemini, Claude ou ChatGPT).')
     throw new AiError('Não foi possível conectar ao provedor de IA. Verifique a internet.')
   }
   return sanitize(raw, validIds)

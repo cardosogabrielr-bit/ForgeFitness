@@ -80,7 +80,7 @@ export function AiKeyCard({ onChange }: { onChange?: (cfg: AiConfig | null) => v
         </div>
       ) : (
         <>
-          <Choice<Provider> options={['anthropic', 'openai', 'gemini']} value={draft.provider}
+          <Choice<Provider> options={['anthropic', 'openai', 'gemini', 'deepseek']} value={draft.provider}
             fmt={(p) => PROVIDERS[p].label}
             onChange={(p) => setDraft({ ...draft, provider: p, model: PROVIDERS[p].model })} />
           <label className="field">Chave de API
