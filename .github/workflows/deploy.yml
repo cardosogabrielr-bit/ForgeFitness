@@ -71,11 +71,15 @@ jobs:
         with:
           name: site
           path: dist
-      - uses: google-github-actions/auth@v2
+      - id: auth
+        uses: google-github-actions/auth@v2
         with:
+          token_format: access_token
           workload_identity_provider: projects/397040987125/locations/global/workloadIdentityPools/github/providers/forge-repo
           service_account: github-deploy@forge-fitness-cdd01.iam.gserviceaccount.com
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npx -y firebase-tools@latest deploy --only hosting --project forge-fitness-cdd01 --non-interactive
+      - run: node scripts/deploy-hosting.mjs
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
