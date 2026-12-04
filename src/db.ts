@@ -88,6 +88,7 @@ export interface SessionEntry {
   exerciseId: string
   targetReps: string
   rest: number
+  notes?: string // observação da ficha (personal / IA)
   sets: SetLog[]
 }
 
@@ -289,6 +290,7 @@ export async function startSession(plan: Plan, workout: Workout): Promise<string
       exerciseId: item.exerciseId,
       targetReps: item.reps,
       rest: item.rest,
+      notes: item.notes,
       sets: Array.from({ length: item.sets }, (_, i) => ({
         reps: last?.[i]?.reps ?? last?.[last.length - 1]?.reps ?? (Number.isNaN(firstRep) ? null : firstRep),
         load: last?.[i]?.load ?? last?.[last.length - 1]?.load ?? item.load ?? null,
@@ -330,4 +332,31 @@ export async function importData(data: {
     if (data.bodyLogs) await db.bodyLogs.bulkPut(data.bodyLogs)
     if (data.profile) await db.meta.put({ key: 'profile', value: data.profile })
   })
+}
+
+/* ---------- Sugestão de carga (dupla progressão) ---------- */
+
+/** Faixa de repetições da meta: "8-12" → [8, 12]; "10" → [10, 10] */
+export function repRange(target: string): [number, number] | null {
+  const n = target.match(/\d+/g)?.map(Number)
+  if (!n?.length) return null
+  return [n[0], n[n.length - 1]]
+}
+
+/**
+ * Se na última vez TODAS as séries chegaram ao topo da faixa, sugere subir a carga.
+ * Incremento: 2,5 kg (barra/máquina/polia) ou 2 kg (halteres/kettlebell).
+ */
+export function loadSuggestion(last: SetLog[] | null, target: string, equipment?: string) {
+  const range = repRange(target)
+  const sets = last?.filter((s) => s.done && s.load != null && s.reps != null) ?? []
+  if (!range || !sets.length) return null
+  const top = Math.max(...sets.map((s) => s.load!))
+  const atTop = sets.filter((s) => s.load === top)
+  if (atTop.every((s) => s.reps! >= range[1])) {
+    const step = equipment === 'Halteres' || equipment === 'Kettlebell' ? 2 : 2.5
+    return { kind: 'up' as const, load: Math.round((top + step) * 10) / 10, from: top, reps: range[1] }
+  }
+  if (atTop.some((s) => s.reps! < range[0])) return { kind: 'hold' as const, load: top, from: top, reps: range[0] }
+  return null
 }

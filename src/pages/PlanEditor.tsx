@@ -143,7 +143,7 @@ export default function PlanEditor() {
                       onChange={(e) => updateItem(i, { rest: Math.max(0, +e.target.value || 0) })} />
                   </label>
                 </div>
-                <input className="input small" style={{ marginTop: 8, minHeight: 36 }} placeholder="Observação (técnica, cadência, drop-set…)"
+                <input className="input small" style={{ marginTop: 8, minHeight: 36 }} placeholder="Observação do personal / IA (técnica, cadência, drop-set…)"
                   value={it.notes ?? ''} onChange={(e) => updateItem(i, { notes: e.target.value || undefined })} />
               </div>
             )

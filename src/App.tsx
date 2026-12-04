@@ -15,9 +15,10 @@ const Profile = lazy(() => import('./pages/Profile'))
 const AiBuilder = lazy(() => import('./pages/AiBuilder'))
 const ForgeSetup = lazy(() => import('./forge/ForgeSetup'))
 const ForgeRun = lazy(() => import('./forge/ForgeRun'))
+const GuidedRun = lazy(() => import('./pages/GuidedRun'))
 const L = ({ children }: { children: ReactNode }) => <Suspense fallback={null}>{children}</Suspense>
 
-const hideNav = (path: string) => path.startsWith('/sessao/') || path.startsWith('/forge/') || path === '/bem-vindo'
+const hideNav = (path: string) => path.startsWith('/sessao/') || path.startsWith('/forge/') || path.startsWith('/treino/') || path === '/bem-vindo'
 
 function Ads() {
   const loc = useLocation()
@@ -65,6 +66,7 @@ export default function App() {
                 <Route path="/fichas/:id" element={<PlanEditor />} />
                 <Route path="/exercicios" element={<Library />} />
                 <Route path="/sessao/:id" element={<SessionPage />} />
+                <Route path="/treino/:id" element={<L><GuidedRun /></L>} />
                 <Route path="/forge/sessao/:id" element={<L><ForgeRun /></L>} />
                 <Route path="/forge/:planId/:workoutId" element={<L><ForgeSetup /></L>} />
                 <Route path="/evolucao" element={<L><Journey /></L>} />

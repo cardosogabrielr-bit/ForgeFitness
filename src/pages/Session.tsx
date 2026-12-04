@@ -87,6 +87,11 @@ export default function SessionPage() {
         <button className="btn ghost sm danger" onClick={discard}><Icon.trash /> {readOnly ? 'Excluir' : 'Descartar'}</button>
       </div>
 
+      {!readOnly && (
+        <button className="btn block" style={{ marginBottom: 12 }} onClick={() => nav(`/treino/${s.id}`)}>
+          <Icon.play /> Voltar ao modo guiado (um exercício por vez)
+        </button>
+      )}
       <div className="page-head" style={{ marginTop: 0 }}>
         <div>
           <h1>{s.workoutName}</h1>

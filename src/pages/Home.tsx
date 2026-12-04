@@ -30,7 +30,7 @@ export default function Home() {
 
   const start = async (p: Plan, w: Workout) => {
     if (open && !confirm('Há um treino em andamento. Começar outro mesmo assim?')) return
-    nav(`/sessao/${await startSession(p, w)}`)
+    nav(`/treino/${await startSession(p, w)}`)
   }
 
   const hour = new Date().getHours()
@@ -70,7 +70,7 @@ export default function Home() {
       )}
 
       {open && (
-        <div className="card click" style={{ borderColor: 'var(--accent)', marginBottom: 16 }} onClick={() => nav(open.forge ? `/forge/sessao/${open.id}` : `/sessao/${open.id}`)}>
+        <div className="card click" style={{ borderColor: 'var(--accent)', marginBottom: 16 }} onClick={() => nav(open.forge ? `/forge/sessao/${open.id}` : `/treino/${open.id}`)}>
           <div className="row">
             <div className="spacer">
               <div className="small" style={{ color: 'var(--accent)', fontWeight: 700 }}>{open.forge ? '🔥 MODO FORGE EM ANDAMENTO' : 'EM ANDAMENTO'}</div>
@@ -93,6 +93,23 @@ export default function Home() {
         </div>
       ) : (
         <>
+          {nextIdx >= 0 && !open && (() => {
+            const w = plan.workouts[nextIdx]
+            const muscles = [...new Set(w.items.map((it) => exMap.get(it.exerciseId)?.muscle).filter(Boolean))]
+            return (
+              <div className="card next-hero">
+                <div className="small" style={{ fontWeight: 800, letterSpacing: '.1em', color: 'var(--accent)' }}>PRÓXIMO TREINO</div>
+                <h2 style={{ fontSize: '1.45rem', margin: '4px 0' }}>{w.name}</h2>
+                <div className="small muted">{w.items.length} exercícios · {w.items.reduce((a, it) => a + it.sets, 0)} séries{muscles.length ? ` · ${muscles.join(', ')}` : ''}</div>
+                <div className="row" style={{ marginTop: 14 }}>
+                  <button className="btn primary spacer" style={{ minHeight: 52, fontSize: '1.05rem' }} onClick={() => start(plan, w)}>
+                    <Icon.play /> Executar
+                  </button>
+                  <button className="btn forge-btn" style={{ minHeight: 52 }} onClick={() => nav(`/forge/${plan.id}/${w.id}`)}>🔥 FORGE</button>
+                </div>
+              </div>
+            )
+          })()}
           <div className="section-title">{plan.name}</div>
           <div className="grid-2">
             {plan.workouts.map((w, i) => {

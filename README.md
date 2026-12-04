@@ -39,6 +39,14 @@ Com isso o usuário pode:
 
 Para incluir uma máquina, adicione um item em `MACHINES`. Os `ids` dos movimentos precisam existir no seed ou no catálogo.
 
+## Treino guiado
+"Executar" (no destaque **Próximo treino** da tela inicial) e "Iniciar treino" abrem o treino guiado (`/treino/:id`, `src/pages/GuidedRun.tsx`). Ele tem o visual do FORGE, mas sem cronômetro obrigatório, sem penalidade e com XP normal.
+- **Um exercício por vez:** série atual em destaque (peso × repetições com botões de + e −) e a tabela com todas as séries do exercício.
+- **Observações:** a da ficha (escrita pelo personal ou pela IA), mais as dicas, os ajustes da máquina e o vídeo.
+- **Executado:** marca a série e inicia o descanso no anel, com pausar, +15s e pular. Ao concluir todas as séries, avança sozinho para o próximo exercício.
+- **Sugestão de carga (dupla progressão):** se na última vez todas as séries chegaram ao topo da faixa, sugere +2,5 kg (ou +2 kg em halteres) e aplica com um toque.
+- **Também:** pontos para navegar entre os exercícios, botão "Lista" para a visão completa e tela sempre ligada.
+
 ## Modo FORGE 🔥
 Na tela inicial, cada treino tem o botão **🔥 FORGE**, que abre o treino guiado por tempo e com gamificação (`src/forge/`).
 

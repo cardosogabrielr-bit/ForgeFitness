@@ -1,0 +1,259 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { db, doneSets, lastSetsFor, loadSuggestion, sessionVolume, type Session, type SetLog } from '../db'
+import { ExerciseInfo, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap } from '../ui'
+import { keepAwake, sfx, unlockAudio, vibrate } from '../forge/sound'
+
+/* Treino guiado: um exercício por vez, sem a pressão de foco do modo FORGE. */
+
+const firstOpen = (s: Session) => {
+  const i = s.entries.findIndex((e) => e.sets.some((x) => !x.done))
+  return i < 0 ? Math.max(0, s.entries.length - 1) : i
+}
+
+export default function GuidedRun() {
+  const { id } = useParams()
+  const nav = useNavigate()
+  const exMap = useExerciseMap()
+  const [s, setS] = useState<Session | null>(null)
+  const [cur, setCur] = useState(0)
+  const [rest, setRest] = useState<{ end: number; total: number; paused?: number; then?: number } | null>(null)
+  const [now, setNow] = useState(Date.now())
+  const [last, setLast] = useState<Record<string, SetLog[] | null>>({})
+  const [transition, setTransition] = useState<string | null>(null)
+  const sRef = useRef<Session | null>(null)
+  const lastTick = useRef(-1)
+  const audioReady = useRef(false)
+
+  const save = useCallback((next: Session) => {
+    sRef.current = next; setS(next)
+    db.sessions.put({ ...next, updatedAt: Date.now() })
+  }, [])
+
+  useEffect(() => {
+    db.sessions.get(id!).then((x) => {
+      if (!x) return nav('/', { replace: true })
+      if (x.forge && !x.finishedAt) return nav(`/forge/sessao/${x.id}`, { replace: true })
+      if (x.finishedAt) return nav(`/sessao/${x.id}`, { replace: true })
+      sRef.current = x; setS(x); setCur(firstOpen(x))
+    })
+  }, [id, nav])
+
+  useEffect(() => { keepAwake(true); return () => { keepAwake(false) } }, [])
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t) }, [])
+
+  // Desempenho da última vez (para referência e sugestão de carga)
+  useEffect(() => {
+    s?.entries.forEach((e) => {
+      if (e.exerciseId in last) return
+      lastSetsFor(e.exerciseId).then((l) => setLast((p) => ({ ...p, [e.exerciseId]: l })))
+    })
+  }, [s, last])
+
+  // Timer de descanso: bipes nos 3 últimos segundos e aviso no fim
+  useEffect(() => {
+    if (!rest || rest.paused != null) return
+    const left = Math.ceil((rest.end - now) / 1000)
+    if (left !== lastTick.current) {
+      lastTick.current = left
+      if (left <= 3 && left >= 1) sfx.tick()
+    }
+    if (now >= rest.end) {
+      sfx.go(); vibrate([200, 100, 200])
+      if (rest.then != null) { setCur(rest.then); setTransition(null) }
+      setRest(null)
+    }
+  }, [now, rest])
+
+  const entry = s?.entries[cur]
+  const ex = entry ? exMap.get(entry.exerciseId) : undefined
+  const setIdx = entry ? entry.sets.findIndex((x) => !x.done) : -1
+  const allDone = !!s && s.entries.every((e) => e.sets.every((x) => x.done))
+  const suggestion = useMemo(
+    () => (entry ? loadSuggestion(last[entry.exerciseId] ?? null, entry.targetReps, ex?.equipment) : null),
+    [entry, last, ex],
+  )
+  if (!s || !entry) return null
+
+  const totalSets = s.entries.reduce((a, e) => a + e.sets.length, 0)
+  const done = doneSets(s)
+  const edit = (fn: (x: Session) => void) => { const c = structuredClone(sRef.current!); fn(c); save(c) }
+  const setVal = (si: number, k: 'load' | 'reps', v: number | null) => edit((x) => { x.entries[cur].sets[si][k] = v })
+  const step = (si: number, k: 'load' | 'reps', d: number) => {
+    const v = entry.sets[si][k] ?? 0
+    setVal(si, k, Math.max(0, Math.round((v + d) * 10) / 10))
+  }
+  const ensureAudio = () => { if (!audioReady.current) { unlockAudio({ sound: true, voice: false }); audioReady.current = true } }
+
+  const executed = () => {
+    ensureAudio()
+    if (setIdx < 0) return
+    const si = setIdx
+    edit((x) => {
+      const e = x.entries[cur]; e.sets[si].done = true
+      const nx = e.sets[si + 1]
+      if (nx && !nx.done && nx.load == null) nx.load = e.sets[si].load // leva a carga para a próxima série
+    })
+    sfx.ok(); vibrate(80)
+    const exerciseDone = si === entry.sets.length - 1 || entry.sets.every((x, i) => i === si || x.done)
+    if (!exerciseDone) { setRest({ end: Date.now() + entry.rest * 1000, total: entry.rest }); lastTick.current = -1; return }
+    // Exercício concluído → descanso e avanço automático para o próximo pendente
+    const next = sRef.current!.entries.findIndex((e, i) => i !== cur && e.sets.some((x) => !x.done))
+    if (next < 0) { setRest(null); return }
+    setTransition(exMap.get(s.entries[next].exerciseId)?.name ?? 'próximo exercício')
+    setRest({ end: Date.now() + entry.rest * 1000, total: entry.rest, then: next }); lastTick.current = -1
+  }
+
+  const undo = (si: number) => edit((x) => { x.entries[cur].sets[si].done = !x.entries[cur].sets[si].done })
+  const applySuggestion = () => {
+    if (!suggestion) return
+    edit((x) => x.entries[cur].sets.forEach((st) => { if (!st.done) st.load = suggestion.load }))
+  }
+  const go = (i: number) => { setCur(i); setTransition(null); if (rest?.then != null) setRest(null) }
+  const togglePause = () => setRest((r) => r && (r.paused != null
+    ? { ...r, end: Date.now() + r.paused, paused: undefined }
+    : { ...r, paused: Math.max(0, r.end - Date.now()) }))
+  const finish = async () => {
+    if (done === 0 && !confirm('Nenhuma série marcada. Finalizar mesmo assim?')) return
+    const f = { ...sRef.current!, finishedAt: Date.now(), updatedAt: Date.now() }
+    await db.sessions.put(f)
+    nav(`/sessao/${f.id}`, { replace: true })
+  }
+
+  const restLeft = rest ? Math.max(0, Math.ceil(((rest.paused ?? rest.end - now)) / 1000)) : 0
+  const lastStr = last[entry.exerciseId]?.map((l) => `${l.load ?? 0}×${l.reps ?? 0}`).join(' · ')
+  const elapsed = fmtDuration(now - s.startedAt)
+
+  return (
+    <div className={'forge-run guided' + (rest ? ' phase-rest' : ' phase-guided')}>
+      <div className="row forge-top">
+        <button className="btn ghost sm" onClick={() => nav('/')}><Icon.back /> Sair</button>
+        <div className="spacer" />
+        <span className="forge-chip">⏱ {elapsed}</span>
+        <button className="btn ghost sm" onClick={() => nav(`/sessao/${s.id}`)} title="Ver como lista"><Icon.list /> Lista</button>
+      </div>
+      <div className="forge-progress"><div style={{ width: `${(done / totalSets) * 100}%` }} /></div>
+
+      {/* Navegação entre exercícios */}
+      <div className="ex-dots">
+        {s.entries.map((e, i) => {
+          const complete = e.sets.every((x) => x.done)
+          return <button key={e.uid} className={'ex-dot' + (i === cur ? ' cur' : '') + (complete ? ' ok' : '')} onClick={() => go(i)} aria-label={`Exercício ${i + 1}`} />
+        })}
+      </div>
+
+      <div className="card guided-card">
+        <div className="row" style={{ alignItems: 'flex-start' }}>
+          <div className="spacer">
+            <div className="small muted" style={{ fontWeight: 700 }}>EXERCÍCIO {cur + 1} DE {s.entries.length}</div>
+            <h1 style={{ fontSize: '1.5rem' }}>{ex?.name ?? 'Exercício removido'}</h1>
+            <div className="small muted">
+              {entry.sets.length} séries · meta {entry.targetReps} reps · descanso {entry.rest}s{lastStr ? ` · última: ${lastStr}` : ''}
+            </div>
+          </div>
+          <TierBadge tier={ex?.tier} />
+        </div>
+
+        {/* Descanso ou série atual */}
+        {rest ? (
+          <div className="forge-center" style={{ padding: '14px 0 4px' }}>
+            <div className="forge-phase">{transition ? 'EXERCÍCIO CONCLUÍDO' : 'DESCANSO'}</div>
+            <div className="forge-ring" style={{ width: 'min(52vw, 210px)' }}>
+              <svg viewBox="0 0 200 200">
+                <circle cx="100" cy="100" r="88" className="track" />
+                <circle cx="100" cy="100" r="88" className="bar" style={{ strokeDasharray: 553, strokeDashoffset: 553 * (1 - restLeft / rest.total) }} />
+              </svg>
+              <div className="forge-time" style={{ fontSize: 'clamp(3rem, 14vw, 4.2rem)' }}>{rest.paused != null ? '❚❚' : restLeft}</div>
+            </div>
+            {transition && <div className="forge-ex" style={{ fontSize: '1.05rem' }}>A seguir: {transition}</div>}
+            <div className="row" style={{ gap: 8, marginTop: 6 }}>
+              <button className="btn" onClick={() => setRest((r) => r && { ...r, end: r.end + 15000, total: r.total + 15 })}>+15s</button>
+              <button className="btn" onClick={togglePause}>{rest.paused != null ? '▶ Retomar' : '❚❚ Pausar'}</button>
+              <button className="btn" onClick={() => { if (rest.then != null) go(rest.then); setRest(null) }}>{transition ? 'Ir agora' : 'Pular'}</button>
+            </div>
+          </div>
+        ) : setIdx >= 0 ? (
+          <div className="current-set">
+            <div className="forge-phase" style={{ color: 'var(--accent)' }}>SÉRIE {setIdx + 1} DE {entry.sets.length}</div>
+            <div className="forge-steppers" style={{ marginTop: 10 }}>
+              <div>
+                <div className="small muted">Peso (kg)</div>
+                <div className="stepper">
+                  <button onClick={() => step(setIdx, 'load', -2.5)}>−</button>
+                  <input inputMode="decimal" value={entry.sets[setIdx].load ?? ''} placeholder="0" aria-label="Peso da série atual"
+                    onChange={(e) => setVal(setIdx, 'load', e.target.value === '' ? null : Number(e.target.value.replace(',', '.')))} />
+                  <button onClick={() => step(setIdx, 'load', 2.5)}>+</button>
+                </div>
+              </div>
+              <div>
+                <div className="small muted">Repetições</div>
+                <div className="stepper">
+                  <button onClick={() => step(setIdx, 'reps', -1)}>−</button>
+                  <input inputMode="numeric" value={entry.sets[setIdx].reps ?? ''} placeholder="0" aria-label="Repetições da série atual"
+                    onChange={(e) => setVal(setIdx, 'reps', e.target.value === '' ? null : Number(e.target.value))} />
+                  <button onClick={() => step(setIdx, 'reps', 1)}>+</button>
+                </div>
+              </div>
+            </div>
+            <button className="btn ok block guided-done" onClick={executed}><Icon.check /> Executado</button>
+          </div>
+        ) : (
+          <div className="current-set" style={{ textAlign: 'center' }}>
+            <div className="forge-phase" style={{ color: 'var(--ok)' }}>✓ EXERCÍCIO CONCLUÍDO</div>
+          </div>
+        )}
+
+        {/* Sugestão de carga */}
+        {suggestion && setIdx >= 0 && !rest && (
+          suggestion.kind === 'up' ? (
+            <button className="suggest" onClick={applySuggestion}>
+              📈 Você fez {suggestion.reps}+ reps com {suggestion.from.toLocaleString('pt-BR')} kg da última vez. <strong>Tente {suggestion.load.toLocaleString('pt-BR')} kg</strong> · toque para aplicar
+            </button>
+          ) : (
+            <div className="suggest hold">🎯 Mantenha {suggestion.load.toLocaleString('pt-BR')} kg até completar {suggestion.reps}+ reps em todas as séries.</div>
+          )
+        )}
+
+        {/* Acompanhamento das séries */}
+        <div className="set-head" style={{ marginTop: 14, marginBottom: 6 }}><span>#</span><span>kg</span><span>reps</span><span>✓</span></div>
+        <div className="stack" style={{ gap: 6 }}>
+          {entry.sets.map((st, si) => (
+            <div key={si} className={'set-row' + (st.done ? ' done' : '') + (si === setIdx && !rest ? ' current' : '')}>
+              <span className="n">{si + 1}</span>
+              <input className="input" type="number" inputMode="decimal" step="0.5" value={st.load ?? ''} placeholder="0" aria-label={`Peso série ${si + 1}`}
+                onChange={(e) => setVal(si, 'load', e.target.value === '' ? null : +e.target.value)} />
+              <input className="input" type="number" inputMode="numeric" value={st.reps ?? ''} placeholder="0" aria-label={`Repetições série ${si + 1}`}
+                onChange={(e) => setVal(si, 'reps', e.target.value === '' ? null : +e.target.value)} />
+              <button className={'check' + (st.done ? ' on' : '')} onClick={() => (st.done || si !== setIdx ? undo(si) : executed())} aria-label={`Série ${si + 1} executada`}><Icon.check /></button>
+            </div>
+          ))}
+        </div>
+        <div className="row" style={{ marginTop: 8 }}>
+          <button className="btn sm ghost" onClick={() => edit((x) => { const ss = x.entries[cur].sets; const l = ss[ss.length - 1]; ss.push({ reps: l?.reps ?? null, load: l?.load ?? null, done: false }) })}><Icon.plus /> Série</button>
+          {entry.sets.length > 1 && !entry.sets[entry.sets.length - 1].done && (
+            <button className="btn sm ghost" onClick={() => edit((x) => { x.entries[cur].sets.pop() })}>− Série</button>
+          )}
+        </div>
+      </div>
+
+      {/* Observações */}
+      {(entry.notes || (ex && (ex.catalog || ex.notes || ex.settings))) && (
+        <div className="card stack" style={{ gap: 10 }}>
+          {entry.notes && <div className="coach-note">📝 <strong>Observação da ficha:</strong> {entry.notes}</div>}
+          {ex && <ExerciseInfo ex={ex} />}
+        </div>
+      )}
+
+      <div className="row forge-actions">
+        <button className="btn" disabled={cur === 0} onClick={() => go(cur - 1)}>‹ Anterior</button>
+        <div className="spacer small muted" style={{ textAlign: 'center' }}>{done}/{totalSets} séries · {fmtKg(sessionVolume(s))}</div>
+        {cur < s.entries.length - 1 && <button className="btn" onClick={() => go(cur + 1)}>Próximo ›</button>}
+      </div>
+      {(allDone || cur === s.entries.length - 1) && (
+        <button className={'btn block ' + (allDone ? 'primary' : '')} style={{ minHeight: 54, marginBottom: 12 }} onClick={finish}>
+          <Icon.check /> {allDone ? 'Finalizar treino' : 'Finalizar agora'}
+        </button>
+      )}
+    </div>
+  )
+}
