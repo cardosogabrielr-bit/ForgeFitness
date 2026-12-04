@@ -407,3 +407,9 @@ img.avatar { object-fit: cover; }
 }
 .consent .row { justify-content: flex-end; }
 @media (min-width: 900px) { .consent { left: auto; right: 24px; bottom: 24px; width: 420px; } }
+
+/* Aviso de mudança de endereço */
+.moved { margin: 10px 12px 0; padding: 12px 14px; border-radius: 14px; display: flex; flex-direction: column; gap: 8px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--card)); border: 1px solid var(--accent); }
+.moved a:not(.btn) { color: var(--accent); }
+.moved .row { justify-content: flex-end; }

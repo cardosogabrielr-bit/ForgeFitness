@@ -1,4 +1,4 @@
-name: Build e deploy (GitHub Pages)
+name: Build e deploy (GitHub Pages + Firebase Hosting)
 
 on:
   push:
@@ -40,6 +40,10 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist
 
   deploy:
     if: github.event_name != 'pull_request'
@@ -51,3 +55,27 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Firebase Hosting (forge-fitness-cdd01.web.app), sem chave: Workload Identity Federation.
+  # Variáveis do repositório: GCP_WIF_PROVIDER e GCP_DEPLOY_SA (não são segredos).
+  firebase:
+    if: github.event_name != 'pull_request' && vars.GCP_WIF_PROVIDER != ''
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npx -y firebase-tools@latest deploy --only hosting --project forge-fitness-cdd01 --non-interactive

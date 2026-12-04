@@ -4,6 +4,7 @@ import { Icon, RestTimerProvider } from './ui'
 import { onboarding, useProfile } from './hooks'
 import { AdBanner } from './ads'
 import { ConsentBanner } from './components/ConsentBanner'
+import { MovedBanner } from './components/MovedBanner'
 import { track } from './cloud/analytics'
 import Home from './pages/Home'
 import Plans from './pages/Plans'
@@ -75,6 +76,7 @@ export default function App() {
           <Nav />
           <Ads />
           <ScreenTracker />
+          <MovedBanner />
           <Consent />
           <main className="main">
             <Gate>

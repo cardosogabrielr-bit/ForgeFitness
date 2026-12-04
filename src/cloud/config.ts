@@ -6,9 +6,14 @@
  */
 const env = import.meta.env
 
+/** O app está no Firebase Hosting (forge-fitness-cdd01.web.app / .firebaseapp.com)? */
+export const HOSTED = typeof location !== 'undefined' && /^forge-fitness-cdd01\.(web\.app|firebaseapp\.com)$/.test(location.hostname)
+export const APP_URL = 'https://forge-fitness-cdd01.web.app/'
+
 export const firebaseConfig = {
   apiKey: env.VITE_FIREBASE_API_KEY || 'AIzaSyDYpvp7ht1sASUvnzgJWoCD54jPX7lHix4',
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || 'forge-fitness-cdd01.firebaseapp.com',
+  // No Firebase Hosting o login roda no próprio domínio (necessário para o Safari/iPhone)
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || (HOSTED ? location.host : 'forge-fitness-cdd01.firebaseapp.com'),
   projectId: env.VITE_FIREBASE_PROJECT_ID || 'forge-fitness-cdd01',
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || 'forge-fitness-cdd01.firebasestorage.app',
   messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || '397040987125',
