@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, MUSCLES, saveProfile, uid, type Exercise, type Muscle } from '../db'
 import {
@@ -27,6 +28,7 @@ export const settingsText = (ex: Exercise) =>
 /* ---------- Lista de máquinas ---------- */
 
 export function MachineBrowser() {
+  const navigate = useNavigate()
   const profile = useProfile()
   const [q, setQ] = useState('')
   const [cat, setCat] = useState<string | null>(null)
@@ -46,6 +48,12 @@ export function MachineBrowser() {
 
   return (
     <div className="stack">
+      {!profile?.gymTourAt && (
+        <button className="tour-banner" onClick={() => navigate('/academia/passeio')}>
+          <span style={{ fontSize: '1.8rem' }}>🚶</span>
+          <span><strong>Mapeie sua academia</strong><br /><span className="small muted">Ande pelas áreas e marque o que existe. Leva uns 3 minutos.</span></span>
+        </button>
+      )}
       <input className="input" placeholder="Buscar máquina… (ex.: leg, cross, hack)" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="chips">
         <button className={'chip' + (cat === null ? ' on' : '')} onClick={() => setCat(null)}>Todas</button>

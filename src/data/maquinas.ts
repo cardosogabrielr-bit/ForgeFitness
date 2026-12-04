@@ -207,3 +207,58 @@ export function equipmentOf(m: Machine): string {
   if (m.load === 'peso corporal') return 'Peso corporal'
   return 'Máquina'
 }
+
+/* ---------- Pesos livres e acessórios (passeio pela academia) ---------- */
+
+export interface FreeItem { id: string; name: string; icon: string; equipment?: string }
+export const FREE_ITEMS: FreeItem[] = [
+  { id: 'barra-olimpica', name: 'Barra olímpica', icon: '🏋️', equipment: 'Barra' },
+  { id: 'barra-w', name: 'Barra W / EZ', icon: '〰️', equipment: 'Barra' },
+  { id: 'halteres', name: 'Halteres', icon: '🔩', equipment: 'Halteres' },
+  { id: 'anilhas', name: 'Anilhas', icon: '⚫' },
+  { id: 'kettlebell', name: 'Kettlebells', icon: '🔔', equipment: 'Kettlebell' },
+  { id: 'rack', name: 'Rack / gaiola de agachamento', icon: '🔲' },
+  { id: 'banco-reto', name: 'Banco reto', icon: '➖' },
+  { id: 'banco-ajustavel', name: 'Banco inclinado / ajustável', icon: '📐' },
+  { id: 'banco-declinado', name: 'Banco declinado', icon: '↘️' },
+  { id: 'banco-scott', name: 'Banco Scott (livre)', icon: '💪' },
+  { id: 'barra-fixa', name: 'Barra fixa', icon: '🧗', equipment: 'Peso corporal' },
+  { id: 'paralelas-livre', name: 'Paralelas', icon: '🤸', equipment: 'Peso corporal' },
+  { id: 'elasticos', name: 'Elásticos / mini bands', icon: '🎗️', equipment: 'Elástico' },
+  { id: 'caixote', name: 'Caixote / step', icon: '📦' },
+  { id: 'colchonete', name: 'Colchonetes / área livre', icon: '🧘', equipment: 'Peso corporal' },
+]
+export const freeById = new Map(FREE_ITEMS.map((f) => [f.id, f]))
+export const DUMBBELL_MAX = [10, 20, 30, 40, 50]
+
+export interface TourZone { id: string; title: string; icon: string; hint: string; free?: string[]; machines?: string[] }
+
+/** Áreas do passeio, na ordem em que se anda por uma academia típica */
+export const TOUR_ZONES: TourZone[] = [
+  { id: 'livres', title: 'Pesos livres e racks', icon: '🏋️', hint: 'Vá até a área de halteres e barras.',
+    free: FREE_ITEMS.map((f) => f.id), machines: ['smith', 't-bar', 'banco-45'] },
+  { id: 'cabos', title: 'Cabos e polias', icon: '✖️', hint: 'Procure as estações com cabos: crossover, puxador e remada baixa.',
+    machines: MACHINES.filter((m) => m.load === 'cabo').map((m) => m.id) },
+  { id: 'pernas', title: 'Pernas e glúteos', icon: '🦵', hint: 'Agora a área de pernas: leg press, hack, cadeiras e mesas.',
+    machines: MACHINES.filter((m) => (m.category === 'Pernas' || m.category === 'Glúteos') && m.load !== 'cabo' && !['banco-45'].includes(m.id)).map((m) => m.id) },
+  { id: 'superiores', title: 'Peito, costas e ombros', icon: '💪', hint: 'Máquinas de empurrar e puxar da parte de cima.',
+    machines: MACHINES.filter((m) => ['Peito', 'Costas', 'Ombros'].includes(m.category) && m.load !== 'cabo' && m.id !== 't-bar').map((m) => m.id) },
+  { id: 'bracos', title: 'Braços e core', icon: '🎯', hint: 'Máquinas de bíceps, tríceps e abdômen.',
+    machines: MACHINES.filter((m) => ['Braços', 'Core'].includes(m.category)).map((m) => m.id) },
+  { id: 'cardio', title: 'Cardio', icon: '🏃', hint: 'Por fim, a área de esteiras e bikes.',
+    machines: MACHINES.filter((m) => m.category === 'Cardio').map((m) => m.id) },
+]
+
+/** Deduz o equipamento disponível (filtros e IA) a partir do que foi marcado no passeio */
+export function equipmentFromGym(machines: string[], free: string[]): string[] {
+  const set = new Set<string>(['Peso corporal'])
+  free.forEach((id) => { const e = freeById.get(id)?.equipment; if (e) set.add(e) })
+  machines.forEach((id) => {
+    const m = machineById.get(id); if (!m) return
+    if (m.id === 'smith') set.add('Smith')
+    else if (m.load === 'cabo') set.add('Polia')
+    else if (['placas', 'anilhas', 'assistida'].includes(m.load)) set.add('Máquina')
+  })
+  const ORDER = ['Barra', 'Halteres', 'Máquina', 'Polia', 'Smith', 'Peso corporal', 'Kettlebell', 'Elástico']
+  return ORDER.filter((e) => set.has(e))
+}

@@ -1,6 +1,6 @@
 import { ageFrom, bmi, db, doneSets, getProfile, MEASURES } from '../db'
 import { weeklyStats } from '../gamification'
-import { machineById } from '../data/maquinas'
+import { freeById, machineById } from '../data/maquinas'
 import guia from './guia-mestre.md?raw'
 
 export const GUIA_MESTRE = guia
@@ -41,6 +41,9 @@ export async function buildContext() {
       line('Tempo por treino', `${profile.minutes} min`),
       line('Local', profile.location),
       line('Equipamento disponível', profile.equipment.join(', ') || 'não informado'),
+      line('Academia', profile.gymName),
+      line('Pesos livres e acessórios', profile.gymFree?.length ? profile.gymFree.map((id) => freeById.get(id)?.name).filter(Boolean).join(', ') : undefined),
+      line('Halter mais pesado', profile.dumbbellMax ? `${profile.dumbbellMax}${profile.dumbbellMax >= 50 ? '+' : ''} kg` : undefined),
       line('Máquinas da academia', profile.gymMachines?.length
         ? profile.gymMachines.map((id) => machineById.get(id)?.name).filter(Boolean).join(', ')
         : 'não informadas (assuma uma academia comum)'),

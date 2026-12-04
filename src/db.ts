@@ -144,6 +144,10 @@ export interface Profile {
   restrictions: string
   notes: string
   gymMachines?: string[] // máquinas disponíveis na academia do usuário
+  gymFree?: string[] // pesos livres e acessórios (passeio pela academia)
+  dumbbellMax?: number // halter mais pesado disponível (kg)
+  gymName?: string
+  gymTourAt?: number
   onboardedAt?: number
   updatedAt: number
 }

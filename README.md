@@ -39,6 +39,13 @@ Com isso o usuário pode:
 
 Para incluir uma máquina, adicione um item em `MACHINES`. Os `ids` dos movimentos precisam existir no seed ou no catálogo.
 
+## Passeio pela academia
+Em `/academia/passeio` (`src/pages/GymTour.tsx`), o aluno anda pela academia e marca o que existe, uma área por tela: pesos livres e racks → cabos e polias → pernas e glúteos → peito, costas e ombros → braços e core → cardio.
+- Botões grandes para tocar, mais "Marcar todos", "Limpar" e "Nenhum aqui". Os halteres perguntam até quantos kg vão.
+- O resumo deduz o **equipamento disponível** (`equipmentFromGym`) e salva no perfil: máquinas, pesos livres, halter máximo e nome da academia.
+- A IA recebe tudo isso. O guia mestre proíbe sugerir o que não existe e cargas de halter acima do máximo.
+- Entradas: fim do onboarding ("Mapear minha academia primeiro"), Perfil e o banner da aba Máquinas.
+
 ## Treino guiado
 "Executar" (no destaque **Próximo treino** da tela inicial) e "Iniciar treino" abrem o treino guiado (`/treino/:id`, `src/pages/GuidedRun.tsx`). Ele tem o visual do FORGE, mas sem cronômetro obrigatório, sem penalidade e com XP normal.
 - **Um exercício por vez:** série atual em destaque (peso × repetições com botões de + e −) e a tabela com todas as séries do exercício.

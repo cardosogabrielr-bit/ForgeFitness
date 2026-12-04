@@ -190,6 +190,9 @@ export default function Onboarding() {
             </p>
           </div>
           <button className="btn primary block" style={{ minHeight: 52 }} onClick={() => finish('/fichas/ia')}>✨ Montar minha ficha com IA</button>
+          {d.location !== 'Casa' && (
+            <button className="btn block" onClick={() => finish('/academia/passeio')}>🚶 Mapear minha academia primeiro (3 min)</button>
+          )}
           <button className="btn block" onClick={() => finish('/fichas')}>Montar minha ficha manualmente</button>
           <button className="btn ghost block" onClick={() => finish('/')}>Explorar o app primeiro</button>
           {cloud.status !== 'off' && !cloud.user && (

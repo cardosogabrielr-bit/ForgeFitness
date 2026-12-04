@@ -156,7 +156,11 @@ function ProfileInner({ initial }: { initial: P }) {
       <div className="section-title">Preferências de treino</div>
       <div className="card stack">
         <TrainingFields p={p} set={set} />
-        <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => setMachines(true)}>🏋️ Máquinas da minha academia ({gymCount})</button>
+        <div className="row wrap">
+          <button className="btn primary" onClick={() => nav('/academia/passeio')}>🚶 {p.gymTourAt ? 'Refazer o passeio pela academia' : 'Fazer o passeio pela academia'}</button>
+          <button className="btn" onClick={() => setMachines(true)}>🏋️ Máquinas ({gymCount})</button>
+        </div>
+        {p.gymTourAt && <p className="small muted" style={{ margin: 0 }}>{p.gymName ? `${p.gymName} · ` : ''}mapeada em {new Date(p.gymTourAt).toLocaleDateString('pt-BR')}</p>}
         <p className="small muted" style={{ margin: 0 }}>Essas informações orientam a IA e definem sua meta semanal na aba Evolução.</p>
       </div>
 
