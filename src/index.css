@@ -391,3 +391,9 @@ img.avatar { object-fit: cover; }
 .tour-sum-row { display: flex; gap: 12px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .tour-sum-ico { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--card-2); font-size: 1.3rem; flex: none; }
 .tour-banner { display: flex; gap: 12px; align-items: center; text-align: left; width: 100%; padding: 14px; border-radius: var(--radius); border: 1px dashed var(--accent); background: var(--accent-soft); color: var(--text); cursor: pointer; }
+
+/* Trocar exercício */
+.swap-btn { align-self: flex-start; margin-top: 10px; }
+.swap-opt { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); cursor: pointer; color: var(--text); }
+.swap-opt:hover { border-color: var(--accent); }
+.swap-opt.unavailable { opacity: .6; }

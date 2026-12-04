@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { db, doneSets, lastSetsFor, loadSuggestion, sessionVolume, type Session, type SetLog } from '../db'
 import { ExerciseInfo, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap } from '../ui'
 import { keepAwake, sfx, unlockAudio, vibrate } from '../forge/sound'
+import { SwapModal } from '../components/SwapModal'
 
 /* Treino guiado: um exercício por vez, sem a pressão de foco do modo FORGE. */
 
@@ -21,6 +22,7 @@ export default function GuidedRun() {
   const [now, setNow] = useState(Date.now())
   const [last, setLast] = useState<Record<string, SetLog[] | null>>({})
   const [transition, setTransition] = useState<string | null>(null)
+  const [swapping, setSwapping] = useState(false)
   const sRef = useRef<Session | null>(null)
   const lastTick = useRef(-1)
   const audioReady = useRef(false)
@@ -153,6 +155,9 @@ export default function GuidedRun() {
           </div>
           <TierBadge tier={ex?.tier} />
         </div>
+        {setIdx >= 0 && (
+          <button className="btn sm swap-btn" onClick={() => setSwapping(true)}>🔄 Máquina ocupada? Trocar</button>
+        )}
 
         {/* Descanso ou série atual */}
         {rest ? (
@@ -242,6 +247,11 @@ export default function GuidedRun() {
           {entry.notes && <div className="coach-note">📝 <strong>Observação da ficha:</strong> {entry.notes}</div>}
           {ex && <ExerciseInfo ex={ex} />}
         </div>
+      )}
+
+      {swapping && (
+        <SwapModal session={s} entryIdx={cur} onClose={() => setSwapping(false)}
+          onSwapped={(next, index) => { save(next); setCur(index); setSwapping(false); setRest(null); setTransition(null) }} />
       )}
 
       <div className="row forge-actions">

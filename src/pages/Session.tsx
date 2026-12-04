@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { db, doneSets, lastSetsFor, sessionVolume, uid, type Session, type SetLog } from '../db'
 import { useMemo } from 'react'
+import { SwapModal } from '../components/SwapModal'
 import { sessionRewards } from '../gamification'
 import { useGame } from '../hooks'
 import { ExerciseInfo, ExercisePicker, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap, useRestTimer } from '../ui'
@@ -14,6 +15,7 @@ export default function SessionPage() {
   const [s, setS] = useState<Session | null>(null)
   const [now, setNow] = useState(Date.now())
   const [picking, setPicking] = useState(false)
+  const [swapIdx, setSwapIdx] = useState<number | null>(null)
   const [prev, setPrev] = useState<Record<string, SetLog[] | null>>({})
   const loaded = useRef(false)
   const game = useGame()
@@ -132,6 +134,9 @@ export default function SessionPage() {
               <div className="row" style={{ marginBottom: 4 }}>
                 <h3 className="spacer">{ex?.name ?? 'Exercício removido'}</h3>
                 <TierBadge tier={ex?.tier} />
+                {!readOnly && e.sets.some((x) => !x.done) && (
+                  <button className="btn icon sm ghost" aria-label="Trocar exercício" title="Máquina ocupada? Trocar" onClick={() => setSwapIdx(ei)}>🔄</button>
+                )}
                 {!readOnly && (
                   <button className="btn icon sm ghost" aria-label="Remover exercício"
                     onClick={() => confirm('Remover exercício deste treino?') && edit((x) => { x.entries.splice(ei, 1) })}><Icon.x /></button>
@@ -186,6 +191,10 @@ export default function SessionPage() {
       </div>
       <div style={{ height: 110 }} />
 
+      {swapIdx != null && (
+        <SwapModal session={s} entryIdx={swapIdx} onClose={() => setSwapIdx(null)}
+          onSwapped={(next) => { setS(next); setSwapIdx(null) }} />
+      )}
       {picking && (
         <ExercisePicker
           onClose={() => setPicking(false)}
