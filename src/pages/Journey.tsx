@@ -172,7 +172,7 @@ function JourneyTab() {
       </div>
 
       <div className="card small muted">
-        <strong style={{ color: 'var(--text)' }}>Como ganhar XP:</strong> 50 por treino concluído · 5 por série · 10 a cada tonelada levantada · 40 por recorde pessoal.
+        <strong style={{ color: 'var(--text)' }}>Como ganhar XP:</strong> 1.000 por treino concluído · 100 por série (200 no modo FORGE 🔥) · 200 a cada tonelada levantada · 800 por recorde pessoal · bônus de 40% sobre as séries ao completar um treino no modo FORGE.
         A meta semanal ({goal} treinos) pode ser mudada no Perfil.
       </div>
     </div>

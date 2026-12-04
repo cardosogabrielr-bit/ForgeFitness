@@ -20,7 +20,11 @@ export default function SessionPage() {
   const rewards = useMemo(() => (game && id ? sessionRewards(game.sessions, id, game.goal) : null), [game, id])
 
   useEffect(() => {
-    db.sessions.get(id!).then((x) => { if (x) { setS(x); loaded.current = true } else nav('/') })
+    db.sessions.get(id!).then((x) => {
+      if (!x) return nav('/')
+      if (x.forge && !x.finishedAt) return nav(`/forge/sessao/${x.id}`, { replace: true }) // treino FORGE em andamento
+      setS(x); loaded.current = true
+    })
   }, [id, nav])
 
   // Séries da última vez (referência ao lado)
@@ -95,10 +99,10 @@ export default function SessionPage() {
       </div>
       {readOnly && rewards && (
         <div className="card reward" style={{ marginBottom: 16, borderColor: 'var(--accent)' }}>
-          <div className="small muted" style={{ fontWeight: 700 }}>TREINO CONCLUÍDO</div>
-          <div className="xp">+{rewards.xp.total} XP</div>
+          <div className="small muted" style={{ fontWeight: 700 }}>{s.forge ? (s.forge.completed ? '🔥 TREINO FORJADO' : 'MODO FORGE ENCERRADO ANTES DO FIM') : 'TREINO CONCLUÍDO'}</div>
+          <div className="xp">+{rewards.xp.total.toLocaleString('pt-BR')} XP</div>
           <div className="small muted">
-            {[rewards.xp.base && `${rewards.xp.base} conclusão`, rewards.xp.sets && `${rewards.xp.sets} séries`, rewards.xp.volume && `${rewards.xp.volume} volume`, rewards.xp.prs && `${rewards.xp.prs} recordes`].filter(Boolean).join(' · ')}
+            {[rewards.xp.base && `${rewards.xp.base} conclusão`, rewards.xp.sets && `${rewards.xp.sets} séries${rewards.xp.forgeSets ? ` (${rewards.xp.forgeSets} em dobro)` : ''}`, rewards.xp.volume && `${rewards.xp.volume} volume`, rewards.xp.prs && `${rewards.xp.prs} recordes`, rewards.xp.forgeBonus && `${rewards.xp.forgeBonus} bônus FORGE`].filter(Boolean).join(' · ')}
           </div>
           {rewards.levelUp && <div className="tag accent" style={{ marginTop: 10 }}>⬆️ Subiu para o nível {rewards.level.level} · {rewards.level.rank.name}</div>}
           {rewards.xp.prNames.length > 0 && (

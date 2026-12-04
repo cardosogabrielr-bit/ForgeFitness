@@ -291,3 +291,50 @@ details.how[open] summary { margin-bottom: 10px; }
 .linklike { background: none; border: 0; padding: 4px; color: var(--accent); font-weight: 600; cursor: pointer; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 img.avatar { object-fit: cover; }
+
+/* ---------- Modo FORGE ---------- */
+.forge-btn { border-color: rgba(255,107,44,.5); color: var(--accent); background: linear-gradient(180deg, rgba(255,107,44,.16), rgba(255,107,44,.06)); font-weight: 800; letter-spacing: .03em; }
+.forge-setup { max-width: 640px; margin: 0 auto; padding-bottom: 30px; }
+.forge-hero { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
+.forge-flame { font-size: 3.2rem; filter: drop-shadow(0 0 18px rgba(255,107,44,.7)); animation: flick 1.6s ease-in-out infinite; }
+.forge-flame.big { font-size: 5rem; text-align: center; }
+@keyframes flick { 0%,100% { transform: scale(1) rotate(-2deg) } 50% { transform: scale(1.08) rotate(2deg) } }
+@media (prefers-reduced-motion: reduce) { .forge-flame { animation: none } }
+.forge-stakes { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-bottom: 12px; }
+.forge-stakes div { background: linear-gradient(160deg, rgba(255,107,44,.18), var(--card) 75%); border: 1px solid rgba(255,107,44,.35); border-radius: 12px; padding: 12px; text-align: center; }
+.forge-stakes strong { display: block; font-size: 1.15rem; color: var(--accent); }
+.forge-stakes span { font-size: .72rem; color: var(--muted); }
+.rules { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: .9rem; }
+.forge-ignite { min-height: 58px; font-size: 1.15rem; font-weight: 850; letter-spacing: .02em; margin-top: 16px; box-shadow: 0 10px 40px rgba(255,107,44,.35); }
+
+.forge-run { --ph: var(--accent); max-width: 560px; margin: 0 auto; min-height: calc(100dvh - 40px); display: flex; flex-direction: column; gap: 10px; }
+.forge-run.phase-countdown { --ph: #f5c542 }
+.forge-run.phase-work { --ph: #ff4d2e }
+.forge-run.phase-grace { --ph: #4ea8ff }
+.forge-run.phase-rest { --ph: #3ccf8e }
+.forge-top { gap: 6px; }
+.forge-chip { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: .8rem; font-weight: 750; white-space: nowrap; }
+.forge-progress { height: 6px; background: var(--card-2); border-radius: 99px; overflow: hidden; }
+.forge-progress > div { height: 100%; background: var(--accent); transition: width .4s; }
+.forge-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 8px 0; }
+.forge-phase { font-weight: 900; letter-spacing: .2em; color: var(--ph); font-size: 1.1rem; }
+.forge-ring { position: relative; width: min(68vw, 280px); aspect-ratio: 1; }
+.forge-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.forge-ring .track { fill: none; stroke: var(--card-2); stroke-width: 12; }
+.forge-ring .bar { fill: none; stroke: var(--ph); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset .25s linear, stroke .3s; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--ph) 60%, transparent)); }
+.forge-time { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(3.6rem, 18vw, 5.6rem); font-weight: 850; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.forge-ex { font-size: 1.3rem; font-weight: 800; margin-top: 6px; }
+.forge-log { border-color: #4ea8ff; }
+.forge-steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.stepper { display: grid; grid-template-columns: 44px 1fr 44px; gap: 6px; margin-top: 4px; }
+.stepper button { height: 54px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); font-size: 1.4rem; font-weight: 700; cursor: pointer; }
+.stepper input { height: 54px; min-width: 0; text-align: center; font-size: 1.5rem; font-weight: 800; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); }
+.btn.forge-confirm { min-height: 58px; font-size: 1.1rem; background: #4ea8ff; border-color: #4ea8ff; color: #fff; }
+.forge-actions { gap: 8px; padding-bottom: 12px; }
+.forge-actions .btn { min-height: 52px; }
+.forge-pop { position: fixed; left: 50%; top: 14%; transform: translateX(-50%); font-size: 2.4rem; font-weight: 900; color: var(--accent); text-shadow: 0 6px 30px rgba(255,107,44,.6); animation: popup 1.4s ease-out forwards; pointer-events: none; z-index: 60; }
+@keyframes popup { 0% { opacity: 0; transform: translate(-50%, 20px) scale(.7) } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.1) } 100% { opacity: 0; transform: translate(-50%, -60px) scale(1) } }
+.forge-toast { position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-b)); z-index: 60; background: #3a1418; border: 1px solid var(--danger); color: #ffd6da; border-radius: 14px; padding: 12px 14px; font-weight: 600; }
+.forge-summary { display: grid; gap: 10px; }
+.forge-summary .total { border-top: 1px solid var(--line); padding-top: 10px; font-size: 1.15rem; }
+.phase-done { justify-content: center; }

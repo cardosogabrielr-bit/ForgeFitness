@@ -13,9 +13,11 @@ import Onboarding from './pages/Onboarding'
 const Journey = lazy(() => import('./pages/Journey'))
 const Profile = lazy(() => import('./pages/Profile'))
 const AiBuilder = lazy(() => import('./pages/AiBuilder'))
+const ForgeSetup = lazy(() => import('./forge/ForgeSetup'))
+const ForgeRun = lazy(() => import('./forge/ForgeRun'))
 const L = ({ children }: { children: ReactNode }) => <Suspense fallback={null}>{children}</Suspense>
 
-const hideNav = (path: string) => path.startsWith('/sessao/') || path === '/bem-vindo'
+const hideNav = (path: string) => path.startsWith('/sessao/') || path.startsWith('/forge/') || path === '/bem-vindo'
 
 function Ads() {
   const loc = useLocation()
@@ -63,6 +65,8 @@ export default function App() {
                 <Route path="/fichas/:id" element={<PlanEditor />} />
                 <Route path="/exercicios" element={<Library />} />
                 <Route path="/sessao/:id" element={<SessionPage />} />
+                <Route path="/forge/sessao/:id" element={<L><ForgeRun /></L>} />
+                <Route path="/forge/:planId/:workoutId" element={<L><ForgeSetup /></L>} />
                 <Route path="/evolucao" element={<L><Journey /></L>} />
                 <Route path="/progresso" element={<Navigate to="/evolucao" replace />} />
                 <Route path="/perfil" element={<L><Profile /></L>} />

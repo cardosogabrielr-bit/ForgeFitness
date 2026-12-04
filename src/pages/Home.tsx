@@ -70,10 +70,10 @@ export default function Home() {
       )}
 
       {open && (
-        <div className="card click" style={{ borderColor: 'var(--accent)', marginBottom: 16 }} onClick={() => nav(`/sessao/${open.id}`)}>
+        <div className="card click" style={{ borderColor: 'var(--accent)', marginBottom: 16 }} onClick={() => nav(open.forge ? `/forge/sessao/${open.id}` : `/sessao/${open.id}`)}>
           <div className="row">
             <div className="spacer">
-              <div className="small" style={{ color: 'var(--accent)', fontWeight: 700 }}>EM ANDAMENTO</div>
+              <div className="small" style={{ color: 'var(--accent)', fontWeight: 700 }}>{open.forge ? '🔥 MODO FORGE EM ANDAMENTO' : 'EM ANDAMENTO'}</div>
               <h2>{open.workoutName}</h2>
               <div className="small muted">Começou às {new Date(open.startedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>
             </div>
@@ -106,9 +106,15 @@ export default function Home() {
                   <div className="small muted" style={{ margin: '4px 0 12px' }}>
                     {w.items.length} exercícios{muscles.length ? ` · ${muscles.join(', ')}` : ''}
                   </div>
-                  <button className={'btn block' + (i === nextIdx ? ' primary' : '')} disabled={!w.items.length} onClick={() => start(plan, w)}>
-                    <Icon.play /> Iniciar treino
-                  </button>
+                  <div className="row">
+                    <button className={'btn spacer' + (i === nextIdx ? ' primary' : '')} disabled={!w.items.length} onClick={() => start(plan, w)}>
+                      <Icon.play /> Iniciar treino
+                    </button>
+                    <button className="btn forge-btn" disabled={!w.items.length} onClick={() => {
+                      if (open && !confirm('Há um treino em andamento. Começar outro mesmo assim?')) return
+                      nav(`/forge/${plan.id}/${w.id}`)
+                    }}>🔥 FORGE</button>
+                  </div>
                 </div>
               )
             })}

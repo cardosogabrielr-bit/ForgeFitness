@@ -76,6 +76,8 @@ export interface SetLog {
   reps: number | null
   load: number | null
   done: boolean
+  /** Modo FORGE: 'ok' = registrada dentro do grace e sem sair do app (XP dobrado) */
+  forge?: 'ok' | 'fail'
 }
 
 export interface SessionEntry {
@@ -95,8 +97,29 @@ export interface Session {
   finishedAt?: number
   entries: SessionEntry[]
   notes?: string
+  forge?: ForgeData
   updatedAt: number
 }
+
+/* ---------- Modo FORGE ---------- */
+
+export interface ForgeConfig {
+  work: number // segundos de execução por série
+  rest: number | 'plan' // descanso fixo ou o da ficha
+  grace: number // segundos para registrar peso × repetições
+  countdown: boolean // contagem 3-2-1 antes de cada série
+  sound: boolean
+  voice: boolean
+}
+export type ForgePhase = 'ready' | 'countdown' | 'work' | 'grace' | 'rest' | 'done'
+export interface ForgeData {
+  config: ForgeConfig
+  exits: number // saídas do app (cada uma corta 10% do bônus)
+  completed: boolean // terminou todas as séries no modo FORGE
+  aborted?: boolean
+  runtime?: { phase: ForgePhase; entry: number; set: number; phaseEnd: number; pausedLeft?: number }
+}
+export const DEFAULT_FORGE: ForgeConfig = { work: 45, rest: 'plan', grace: 20, countdown: true, sound: true, voice: true }
 
 /* ---------- Perfil e medidas ---------- */
 

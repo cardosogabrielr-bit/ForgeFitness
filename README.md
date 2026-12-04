@@ -26,6 +26,18 @@ App de treino com **um único código** para três plataformas:
 - **Evolução** (`/evolucao`): calendário de visitas (a cor mais forte indica mais volume), meta semanal, sequência de semanas batendo a meta, nível e XP (de Ferro a Lenda) e 17 conquistas. Tudo é calculado a partir do histórico, sem nada salvo à parte (`src/gamification.ts`).
 - **Recompensa**: ao finalizar um treino, o app mostra o XP ganho, os recordes batidos, as conquistas desbloqueadas e quando o usuário sobe de nível.
 
+## Modo FORGE 🔥
+Na tela inicial, cada treino tem o botão **🔥 FORGE**, que abre o treino guiado por tempo e com gamificação (`src/forge/`).
+
+- **Configuração:** tempo de execução por série (30s a 1min30), grace para registrar (10 a 45s), descanso (o da ficha ou fixo), contagem 3-2-1, beeps e narração por voz. A última configuração fica salva.
+- **Ciclo de cada série:** PREPARE (3-2-1) → **FORJA** (cronômetro da série) → **REGISTRE** (grace para peso × repetições, com botões de + e −) → **DESCANSO** → próxima série.
+- **XP:** série registrada dentro do grace = **200 XP** (o dobro). Grace esgotado = 100 XP. Ao completar o treino inteiro, ganha **+40%** do XP das séries perfeitas.
+- **Foco:** a tela fica ligada (Wake Lock). Sair do app por mais de 2s faz a série atual perder o dobro e corta 10% do bônus a cada saída. Por privacidade, o navegador não informa *qual* app foi aberto; qualquer saída conta.
+- **Sons:** Web Audio com sessão de áudio "ambient" no iPhone, para tocar junto com a música. Narração pelo sintetizador de voz do aparelho, em pt-BR.
+- **Conquistas FORGE:** Forjado, Foco de aço, Mestre da forja e Marreta.
+
+**Tabela de XP:** treino concluído 1.000 · série 100 (FORGE 200) · 200 por tonelada · recorde 800 · bônus FORGE 40%. Um nível exige 6.000 XP mais 1.500 por nível.
+
 ## Guia mestre da IA
 Toda chamada à IA leva o arquivo [`src/ia/guia-mestre.md`](src/ia/guia-mestre.md), que diz o que é o app, quais dados a IA recebe, que ações ela pode executar, as regras obrigatórias, os princípios de prescrição e as regras de segurança. Junto vai o contexto atual montado por [`src/ia/contexto.ts`](src/ia/contexto.ts): perfil, medidas, constância, histórico recente, ficha ativa e catálogo. Na tela da IA, o botão "Ver o que é enviado à IA" mostra o prompt completo.
 

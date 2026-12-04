@@ -11,7 +11,32 @@ export const dayKey = (ts: number) => { const d = new Date(ts); return `${d.getF
 
 /* ---------- XP ---------- */
 
-export interface SessionXp { total: number; base: number; sets: number; volume: number; prs: number; prNames: string[] }
+export interface SessionXp {
+  total: number; base: number; sets: number; volume: number; prs: number; prNames: string[]
+  forgeSets: number // quantas séries valeram em dobro
+  forgeBonus: number // bônus de 40% por treino FORGE completo
+  forgeExits: number
+}
+
+/* Tabela de XP (série normal = 100; no modo FORGE = 200) */
+export const XP = {
+  completion: 1000, // treino concluído
+  set: 100, // por série
+  forgeSet: 200, // por série no modo FORGE (dobrado)
+  perTon: 200, // a cada 1.000 kg de volume
+  pr: 800, // recorde pessoal
+  forgeBonusRate: 0.4, // bônus sobre o XP das séries FORGE ao completar o treino
+  exitPenalty: 0.1, // cada saída do app corta 10% do bônus
+}
+/** XP de um treino no modo FORGE: séries dobradas + bônus de conclusão */
+export function forgeXp(s: Session) {
+  const all = s.entries.flatMap((e) => e.sets.filter((x) => x.done))
+  const ok = all.filter((x) => x.forge === 'ok').length
+  const setXp = ok * XP.forgeSet + (all.length - ok) * XP.set
+  const exits = s.forge?.exits ?? 0
+  const bonus = s.forge?.completed ? Math.round(ok * XP.forgeSet * XP.forgeBonusRate * Math.max(0, 1 - XP.exitPenalty * exits)) : 0
+  return { ok, setXp, bonus, exits }
+}
 
 /** Calcula XP de cada treino e os recordes batidos (maior carga por exercício) em ordem cronológica */
 export function scoreSessions(sessions: Session[]) {
@@ -29,15 +54,19 @@ export function scoreSessions(sessions: Session[]) {
       if (prev === undefined || top > prev) best.set(e.exerciseId, top)
     }
     const sets = doneSets(s)
+    const fx = forgeXp(s)
     const xp: SessionXp = {
-      base: sets > 0 ? 50 : 0,
-      sets: sets * 5,
-      volume: Math.floor(sessionVolume(s) / 1000) * 10,
-      prs: prs.length * 40,
+      base: sets > 0 ? XP.completion : 0,
+      sets: fx.setXp,
+      volume: Math.floor(sessionVolume(s) / 1000) * XP.perTon,
+      prs: prs.length * XP.pr,
       prNames: prs,
+      forgeSets: fx.ok,
+      forgeBonus: fx.bonus,
+      forgeExits: fx.exits,
       total: 0,
     }
-    xp.total = xp.base + xp.sets + xp.volume + xp.prs
+    xp.total = xp.base + xp.sets + xp.volume + xp.prs + xp.forgeBonus
     perSession.set(s.id, xp)
   }
   return { done, perSession }
@@ -55,7 +84,7 @@ export const RANKS = [
   { from: 30, name: 'Lenda', color: '#ff6b2c' },
 ]
 /** XP para sair do nível L para L+1 */
-export const xpToNext = (level: number) => 300 + (level - 1) * 75
+export const xpToNext = (level: number) => 6000 + (level - 1) * 1500
 
 export function levelFrom(xp: number) {
   let level = 1, rest = xp
@@ -95,7 +124,7 @@ export function weeklyStats(done: Session[], goal: number, now = Date.now()) {
 /* ---------- Conquistas ---------- */
 
 export interface Achievement { id: string; icon: string; name: string; desc: string; target: number; value: (c: Ctx) => number }
-interface Ctx { sessions: number; visits: number; sets: number; volume: number; prs: number; streak: number; goalWeeks: number; early: number; late: number; weekend: number; longest: number }
+interface Ctx { forge: number; forgeClean: number; forgeSets: number; sessions: number; visits: number; sets: number; volume: number; prs: number; streak: number; goalWeeks: number; early: number; late: number; weekend: number; longest: number }
 
 export const ACHIEVEMENTS: Achievement[] = [
   { id: 'first', icon: '🔥', name: 'Primeira faísca', desc: 'Conclua seu primeiro treino', target: 1, value: (c) => c.sessions },
@@ -114,6 +143,10 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'early', icon: '🌅', name: 'Madrugador', desc: '5 treinos começados antes das 7h', target: 5, value: (c) => c.early },
   { id: 'late', icon: '🌙', name: 'Coruja', desc: '5 treinos começados depois das 21h', target: 5, value: (c) => c.late },
   { id: 'weekend', icon: '🎯', name: 'Sem folga', desc: '10 treinos no fim de semana', target: 10, value: (c) => c.weekend },
+  { id: 'forge1', icon: '⚔️', name: 'Forjado', desc: 'Complete um treino inteiro no modo FORGE', target: 1, value: (c) => c.forge },
+  { id: 'forgeClean', icon: '🧘', name: 'Foco de aço', desc: 'Treino FORGE completo sem sair do app', target: 1, value: (c) => c.forgeClean },
+  { id: 'forge10', icon: '🌋', name: 'Mestre da forja', desc: '10 treinos completos no modo FORGE', target: 10, value: (c) => c.forge },
+  { id: 'forgeSets', icon: '🔨', name: 'Marreta', desc: '100 séries perfeitas no modo FORGE', target: 100, value: (c) => c.forgeSets },
   { id: 'long', icon: '⏱️', name: 'Maratonista', desc: 'Um treino de 90 minutos ou mais', target: 1, value: (c) => c.longest },
 ]
 
@@ -121,6 +154,9 @@ export function buildContext(done: Session[], goal: number, prs: number, streakO
   const ws = weeklyStats(done, goal)
   const hours = done.map((s) => new Date(s.startedAt).getHours())
   return {
+    forge: done.filter((s) => s.forge?.completed).length,
+    forgeClean: done.filter((s) => s.forge?.completed && !s.forge.exits).length,
+    forgeSets: done.reduce((a, s) => a + s.entries.reduce((b, e) => b + e.sets.filter((x) => x.done && x.forge === 'ok').length, 0), 0),
     sessions: done.length,
     visits: ws.visits,
     sets: done.reduce((a, s) => a + doneSets(s), 0),
