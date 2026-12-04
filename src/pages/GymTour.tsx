@@ -46,6 +46,7 @@ export default function GymTour() {
       gymMachines: machines, gymFree: free, dumbbellMax: free.includes('halteres') ? dumbbellMax : undefined,
       gymName: gymName.trim() || undefined, equipment, gymTourAt: Date.now(),
     })
+    import('../cloud/analytics').then((m) => m.track('gym_tour_complete', { machines: machines.length, free_items: free.length }))
     nav(dest, { replace: true })
   }
 

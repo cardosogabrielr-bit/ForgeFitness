@@ -145,6 +145,7 @@ export default function Onboarding() {
       await db.bodyLogs.put({ ...(today ?? {}), id: today?.id ?? uid(), date: today?.date ?? Date.now(), weight, updatedAt: Date.now() })
     }
     onboarding.done = true
+    import('../cloud/analytics').then((m) => m.track('tutorial_complete'))
     nav(dest, { replace: true })
   }
   const skip = async () => { await saveProfile({ onboardedAt: Date.now() }); onboarding.done = true; nav('/', { replace: true }) }

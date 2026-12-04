@@ -71,6 +71,7 @@ export default function SessionPage() {
     const final = { ...s, finishedAt: Date.now(), updatedAt: Date.now() }
     await db.sessions.put(final)
     setS(final)
+    import('../cloud/analytics').then((m) => m.track('workout_complete', { mode: 'lista' }))
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   const discard = async () => {

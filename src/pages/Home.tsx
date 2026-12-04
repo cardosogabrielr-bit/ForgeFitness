@@ -4,6 +4,7 @@ import { db, doneSets, sessionVolume, startSession, type Plan, type Workout } fr
 import { fmtDate, fmtDuration, fmtKg, Icon, useExerciseMap } from '../ui'
 import { createPlan } from './Plans'
 import { useGame, useProfile } from '../hooks'
+import { track } from '../cloud/analytics'
 
 export default function Home() {
   const nav = useNavigate()
@@ -30,6 +31,7 @@ export default function Home() {
 
   const start = async (p: Plan, w: Workout) => {
     if (open && !confirm('Há um treino em andamento. Começar outro mesmo assim?')) return
+    track('workout_start', { mode: 'guiado' })
     nav(`/treino/${await startSession(p, w)}`)
   }
 

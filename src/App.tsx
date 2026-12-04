@@ -1,8 +1,10 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { Icon, RestTimerProvider } from './ui'
 import { onboarding, useProfile } from './hooks'
 import { AdBanner } from './ads'
+import { ConsentBanner } from './components/ConsentBanner'
+import { track } from './cloud/analytics'
 import Home from './pages/Home'
 import Plans from './pages/Plans'
 import PlanEditor from './pages/PlanEditor'
@@ -24,6 +26,21 @@ const hideNav = (path: string) => path.startsWith('/sessao/') || path.startsWith
 function Ads() {
   const loc = useLocation()
   return <AdBanner visible={!hideNav(loc.pathname)} />
+}
+
+/** Tela atual para o Analytics (sem IDs: /sessao/abc → /sessao/:id) */
+function ScreenTracker() {
+  const loc = useLocation()
+  useEffect(() => {
+    const screen = loc.pathname.replace(/\/[0-9a-f-]{8,}|\/[A-Za-z0-9_-]{16,}/g, '/:id') || '/'
+    track('screen_view', { firebase_screen: screen, firebase_screen_class: screen.split('/')[1] || 'inicio' })
+  }, [loc.pathname])
+  return null
+}
+
+function Consent() {
+  const loc = useLocation()
+  return hideNav(loc.pathname) ? null : <ConsentBanner />
 }
 
 function Nav() {
@@ -57,6 +74,8 @@ export default function App() {
         <div className="app">
           <Nav />
           <Ads />
+          <ScreenTracker />
+          <Consent />
           <main className="main">
             <Gate>
               <Routes>

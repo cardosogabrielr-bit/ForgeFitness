@@ -4,6 +4,7 @@ import { db, type ForgePhase, type Session } from '../db'
 import { forgeXp, XP } from '../gamification'
 import { Icon, useExerciseMap } from '../ui'
 import { keepAwake, say, sfx, unlockAudio, vibrate } from './sound'
+import { track } from '../cloud/analytics'
 
 const EXIT_GRACE_MS = 2000 // saídas mais curtas que isso (ex.: puxar a central de notificações) não contam
 const PHASE_LABEL: Record<ForgePhase, string> = {
@@ -95,6 +96,7 @@ export default function ForgeRun() {
     cur.finishedAt = Date.now()
     save(cur)
     sfx.victory(); vibrate([200, 100, 200, 100, 400]); say('Treino forjado!')
+    track('workout_complete', { mode: 'forge', forge_exits: cur.forge!.exits })
     keepAwake(false)
   }, [save])
 

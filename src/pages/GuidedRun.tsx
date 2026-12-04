@@ -4,6 +4,7 @@ import { db, doneSets, lastSetsFor, loadSuggestion, sessionVolume, type Session,
 import { ExerciseInfo, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap } from '../ui'
 import { keepAwake, sfx, unlockAudio, vibrate } from '../forge/sound'
 import { SwapModal } from '../components/SwapModal'
+import { track } from '../cloud/analytics'
 
 /* Treino guiado: um exercício por vez, sem a pressão de foco do modo FORGE. */
 
@@ -119,6 +120,7 @@ export default function GuidedRun() {
     if (done === 0 && !confirm('Nenhuma série marcada. Finalizar mesmo assim?')) return
     const f = { ...sRef.current!, finishedAt: Date.now(), updatedAt: Date.now() }
     await db.sessions.put(f)
+    track('workout_complete', { mode: 'guiado' })
     nav(`/sessao/${f.id}`, { replace: true })
   }
 
@@ -251,7 +253,7 @@ export default function GuidedRun() {
 
       {swapping && (
         <SwapModal session={s} entryIdx={cur} onClose={() => setSwapping(false)}
-          onSwapped={(next, index) => { save(next); setCur(index); setSwapping(false); setRest(null); setTransition(null) }} />
+          onSwapped={(next, index) => { track('exercise_swap'); save(next); setCur(index); setSwapping(false); setRest(null); setTransition(null) }} />
       )}
 
       <div className="row forge-actions">

@@ -9,6 +9,8 @@ import {
 import { AiKeyCard, Choice, TrainingFields } from '../components/fields'
 import { AccountCard } from '../components/account'
 import { GymMachinesPicker } from '../components/machines'
+import { useConsent } from '../components/ConsentBanner'
+import { analyticsAvailable, setConsent } from '../cloud/analytics'
 import { useGame, useProfile } from '../hooks'
 import { SEXES } from '../options'
 import { fmtDate, Icon, Modal } from '../ui'
@@ -37,6 +39,7 @@ function ProfileInner({ initial }: { initial: P }) {
   const [logging, setLogging] = useState<BodyLog | 'new' | null>(null)
   const [machines, setMachines] = useState(false)
   const gymCount = useProfile()?.gymMachines?.length ?? 0
+  const consent = useConsent()
   const fileRef = useRef<HTMLInputElement>(null)
 
   const set = <K extends keyof P>(k: K, v: P[K]) => { setP((x) => ({ ...x, [k]: v })); saveProfile({ [k]: v } as Partial<P>) }
@@ -178,8 +181,14 @@ function ProfileInner({ initial }: { initial: P }) {
           <button className="btn" onClick={doExport}>Exportar backup</button>
           <button className="btn" onClick={() => fileRef.current?.click()}>Importar backup</button>
           <button className="btn ghost" onClick={() => nav('/bem-vindo')}>Refazer boas-vindas</button>
-          <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && doImport(e.target.files[0])} />
         </div>
+        {analyticsAvailable && (
+          <label className="row small" style={{ cursor: 'pointer' }}>
+            <input type="checkbox" checked={consent === 'granted'} onChange={(e) => setConsent(e.target.checked ? 'granted' : 'denied')} />
+            Compartilhar estatísticas de uso anônimas (Google Analytics). Treinos, medidas e saúde nunca são enviados.
+          </label>
+        )}
+        <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && doImport(e.target.files[0])} />
       </div>
 
       {machines && <GymMachinesPicker onClose={() => setMachines(false)} />}

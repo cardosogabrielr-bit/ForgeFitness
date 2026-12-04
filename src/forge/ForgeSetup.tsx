@@ -6,6 +6,7 @@ import { Choice } from '../components/fields'
 import { XP } from '../gamification'
 import { Icon, useExerciseMap } from '../ui'
 import { keepAwake, say, unlockAudio } from './sound'
+import { track } from '../cloud/analytics'
 
 const fmtSec = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}min${s % 60 ? ` ${s % 60}s` : ''}` : `${s}s`)
 
@@ -38,6 +39,7 @@ export default function ForgeSetup() {
     await db.sessions.update(id, {
       forge: { config: c, exits: 0, completed: false, runtime: { phase: 'ready', entry: 0, set: 0, phaseEnd: 0 } },
     })
+    track('workout_start', { mode: 'forge' })
     nav(`/forge/sessao/${id}`, { replace: true })
   }
 

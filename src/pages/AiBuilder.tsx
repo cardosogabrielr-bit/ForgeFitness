@@ -29,7 +29,7 @@ export default function AiBuilder() {
     if (!cfg) return
     setLoading(true); setError(''); setResult(null)
     await saveProfile(p) // as respostas aqui atualizam o perfil, que vai no contexto da IA
-    try { setResult(await generatePlan(cfg, extra)) }
+    try { setResult(await generatePlan(cfg, extra)); import('../cloud/analytics').then((m) => m.track('ai_plan_generated', { provider: cfg.provider })) }
     catch (e) { setError((e as Error).message) }
     finally { setLoading(false) }
   }

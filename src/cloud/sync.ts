@@ -13,7 +13,9 @@ import type { User } from 'firebase/auth'
 import type { Unsubscribe } from 'firebase/firestore'
 import type { Transaction } from 'dexie'
 import { db } from '../db'
-import { cloudConfigured, firebaseConfig } from './config'
+import { cloudConfigured } from './config'
+import { firebaseApp } from './app'
+import { track } from './analytics'
 
 /* ---------- Estado observável ---------- */
 
@@ -91,8 +93,7 @@ type FB = {
 let fbPromise: Promise<FB> | null = null
 function firebase(): Promise<FB> {
   fbPromise ??= (async () => {
-    const [{ initializeApp }, auth, fs] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore')])
-    const app = initializeApp(firebaseConfig)
+    const [app, auth, fs] = await Promise.all([firebaseApp(), import('firebase/auth'), import('firebase/firestore')])
     const authInst = auth.getAuth(app)
     authInst.languageCode = 'pt-BR'
     return { auth, fs, authInst, dbInst: fs.getFirestore(app) }
@@ -226,17 +227,21 @@ export async function signInGoogle() {
   const { auth, authInst } = await firebase()
   const provider = new auth.GoogleAuthProvider()
   provider.setCustomParameters({ prompt: 'select_account' })
-  await auth.signInWithPopup(authInst, provider)
+  const cred = await auth.signInWithPopup(authInst, provider)
+  const isNew = auth.getAdditionalUserInfo(cred)?.isNewUser
+  track(isNew ? 'sign_up' : 'login', { method: 'google' })
 }
 export async function signInEmail(email: string, password: string) {
   const { auth, authInst } = await firebase()
   await auth.signInWithEmailAndPassword(authInst, email.trim(), password)
+  track('login', { method: 'email' })
 }
 export async function signUpEmail(name: string, email: string, password: string) {
   const { auth, authInst } = await firebase()
   const cred = await auth.createUserWithEmailAndPassword(authInst, email.trim(), password)
   if (name.trim()) await auth.updateProfile(cred.user, { displayName: name.trim() })
   await auth.sendEmailVerification(cred.user).catch(() => undefined)
+  track('sign_up', { method: 'email' })
   setState({ user: { uid: cred.user.uid, email: cred.user.email, name: name.trim() || null, photo: null, verified: false } })
 }
 export async function resetPassword(email: string) {

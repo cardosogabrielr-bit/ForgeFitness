@@ -158,14 +158,17 @@ O login é **opcional**: sem conta, o app funciona offline só no aparelho. Com 
 - **Estrutura:** `users/{uid}/{plans|sessions|exercises|bodyLogs|meta}/{id}` → `{ updatedAt, deleted, json }`.
 - **Segurança:** `firestore.rules` garante que cada usuário só acessa os próprios dados.
 
-**Configuração (uma vez):**
-1. Em console.firebase.google.com, crie um projeto e um app **Web**.
-2. Em **Authentication → Método de login**, ative **Google** e **E-mail/senha**.
-3. Em **Authentication → Configurações → Domínios autorizados**, adicione `cardosogabrielr-bit.github.io`.
-4. Crie o **Firestore Database** e cole o conteúdo de `firestore.rules` na aba **Regras**.
-5. Copie a configuração do app Web para variáveis do GitHub Actions (`FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_APP_ID`) e para o `.env` local. Esses valores não são segredos.
+**Projeto Firebase:** `forge-fitness-cdd01` (plano Spark, gratuito). A configuração do app Web já está em `src/cloud/config.ts`; esses valores são públicos por natureza (a proteção está nas regras). Variáveis `VITE_FIREBASE_*` no `.env` ou `FIREBASE_*` no GitHub Actions substituem esses valores, se você quiser apontar para outro projeto.
 
-Sem essa configuração, o cartão de login simplesmente não aparece.
+- **Login:** Google e e-mail/senha ativos; domínio autorizado `cardosogabrielr-bit.github.io`.
+- **Firestore:** modo produção em `southamerica-east1` (São Paulo), com as regras de `firestore.rules` publicadas. Para mudar as regras, edite o arquivo e cole na aba **Regras** do console.
+
+## Estatísticas de uso (Google Analytics)
+- O app pede **consentimento** (LGPD) num aviso na primeira visita; dá para mudar no **Perfil**. Sem "Aceitar", o Analytics nem é carregado.
+- Sinais de anúncios ficam negados (`ad_storage`, `ad_user_data`, `ad_personalization`).
+- **Nunca são enviados:** treinos, cargas, medidas, dados de saúde ou a chave de IA. As rotas vão sem IDs (`/sessao/:id`).
+- **Eventos:** `screen_view`, `tutorial_complete`, `login`/`sign_up` (método), `workout_start` e `workout_complete` (modo `guiado`/`forge`/`lista`), `ai_plan_generated` (provedor), `gym_tour_complete`, `exercise_swap`.
+- Código em `src/cloud/analytics.ts`. Os relatórios ficam no console do Firebase → Analytics (ou na conta "FORGE" do Google Analytics).
 
 **Android:** o login com e-mail e senha funciona no app. O "Continuar com Google" usa uma janela pop-up que não abre no app Android; para isso será preciso o plugin nativo `@capacitor-firebase/authentication` (próxima etapa).
 
