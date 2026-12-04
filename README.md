@@ -26,6 +26,19 @@ App de treino com **um único código** para três plataformas:
 - **Evolução** (`/evolucao`): calendário de visitas (a cor mais forte indica mais volume), meta semanal, sequência de semanas batendo a meta, nível e XP (de Ferro a Lenda) e 17 conquistas. Tudo é calculado a partir do histórico, sem nada salvo à parte (`src/gamification.ts`).
 - **Recompensa**: ao finalizar um treino, o app mostra o XP ganho, os recordes batidos, as conquistas desbloqueadas e quando o usuário sobe de nível.
 
+## Máquinas
+Na aba **Exercícios → Máquinas**, há 37 máquinas populares (`src/data/maquinas.ts`): pernas, glúteos, peito, costas, ombros, braços, core, multiestação e cardio. Cada uma tem:
+- **Tipo de carga:** placas, anilhas, cabo, assistida, guiada ou cardio, com dica de como registrar o peso.
+- **Ajustes:** banco, encosto, rolo, altura da polia, posição dos pés…
+- **Movimentos comuns:** ligados aos exercícios da biblioteca quando existem (`ids`).
+
+Com isso o usuário pode:
+- **Salvar os seus ajustes** num exercício da biblioteca. Eles aparecem no treino em "⚙️ Ajustes e execução".
+- **Criar um exercício personalizado por máquina:** escolhe a máquina e o movimento (ou dá um nome livre). O grupo muscular e o equipamento vêm preenchidos, e dá para informar marca, modelo e ajustes.
+- **Marcar ☆ as máquinas da academia** (também em Perfil → Máquinas da minha academia). A IA recebe essa lista e só sugere máquinas que existem lá.
+
+Para incluir uma máquina, adicione um item em `MACHINES`. Os `ids` dos movimentos precisam existir no seed ou no catálogo.
+
 ## Modo FORGE 🔥
 Na tela inicial, cada treino tem o botão **🔥 FORGE**, que abre o treino guiado por tempo e com gamificação (`src/forge/`).
 

@@ -136,9 +136,9 @@ export default function SessionPage() {
                 Meta: {e.sets.length}× {e.targetReps} · descanso {e.rest}s
                 {last && ` · última: ${last.map((l) => `${l.load ?? 0}kg×${l.reps ?? 0}`).join(', ')}`}
               </div>
-              {ex && (ex.catalog || ex.notes) && (
+              {ex && (ex.catalog || ex.notes || ex.settings) && (
                 <details className="how" style={{ marginBottom: 12 }}>
-                  <summary>Como executar ▾</summary>
+                  <summary>{ex.settings ? '⚙️ Ajustes e execução ▾' : 'Como executar ▾'}</summary>
                   <ExerciseInfo ex={ex} />
                   {ex.catalog && ex.notes && <p className="small" style={{ marginBottom: 0 }}>📝 {ex.notes}</p>}
                 </details>

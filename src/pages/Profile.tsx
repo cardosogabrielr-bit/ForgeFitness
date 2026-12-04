@@ -8,6 +8,7 @@ import {
 } from '../db'
 import { AiKeyCard, Choice, TrainingFields } from '../components/fields'
 import { AccountCard } from '../components/account'
+import { GymMachinesPicker } from '../components/machines'
 import { useGame, useProfile } from '../hooks'
 import { SEXES } from '../options'
 import { fmtDate, Icon, Modal } from '../ui'
@@ -34,6 +35,8 @@ function ProfileInner({ initial }: { initial: P }) {
   const [p, setP] = useState<P>(initial)
   const logs = useLiveQuery(() => db.bodyLogs.orderBy('date').toArray(), []) ?? []
   const [logging, setLogging] = useState<BodyLog | 'new' | null>(null)
+  const [machines, setMachines] = useState(false)
+  const gymCount = useProfile()?.gymMachines?.length ?? 0
   const fileRef = useRef<HTMLInputElement>(null)
 
   const set = <K extends keyof P>(k: K, v: P[K]) => { setP((x) => ({ ...x, [k]: v })); saveProfile({ [k]: v } as Partial<P>) }
@@ -153,6 +156,7 @@ function ProfileInner({ initial }: { initial: P }) {
       <div className="section-title">Preferências de treino</div>
       <div className="card stack">
         <TrainingFields p={p} set={set} />
+        <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => setMachines(true)}>🏋️ Máquinas da minha academia ({gymCount})</button>
         <p className="small muted" style={{ margin: 0 }}>Essas informações orientam a IA e definem sua meta semanal na aba Evolução.</p>
       </div>
 
@@ -174,6 +178,7 @@ function ProfileInner({ initial }: { initial: P }) {
         </div>
       </div>
 
+      {machines && <GymMachinesPicker onClose={() => setMachines(false)} />}
       {logging && <LogForm log={logging === 'new' ? null : logging} last={last} onClose={() => setLogging(null)} />}
     </>
   )

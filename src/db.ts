@@ -24,6 +24,9 @@ export interface Exercise {
   equipment: string
   custom: boolean
   notes?: string // anotações pessoais do usuário
+  machineId?: string // máquina do catálogo de máquinas (src/data/maquinas.ts)
+  brand?: string // marca/modelo da máquina, ex.: "Hammer Strength"
+  settings?: Record<string, string> // ajustes pessoais, ex.: { "Altura do banco": "4" }
   updatedAt: number
   /* Campos do catálogo (planilha do banco de exercícios) */
   catalog?: boolean
@@ -139,6 +142,7 @@ export interface Profile {
   focus: string
   restrictions: string
   notes: string
+  gymMachines?: string[] // máquinas disponíveis na academia do usuário
   onboardedAt?: number
   updatedAt: number
 }

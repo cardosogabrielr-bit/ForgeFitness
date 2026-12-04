@@ -41,7 +41,7 @@ type Rec = Record<string, unknown> & { updatedAt?: number }
 /** Quais registros vão para a nuvem */
 function shouldSync(table: TableName, rec: Rec | undefined, key: string): boolean {
   if (table === 'meta') return key === 'profile'
-  if (table === 'exercises') return !!rec && (rec.custom === true || !!rec.notes) // catálogo vem do app; só personalizados e anotações
+  if (table === 'exercises') return !!rec && (rec.custom === true || !!rec.notes || !!rec.settings || !!rec.brand) // catálogo vem do app; só personalizados e anotações
   return true
 }
 const recUpdatedAt = (table: TableName, rec: Rec | undefined) =>

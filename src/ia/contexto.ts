@@ -1,5 +1,6 @@
 import { ageFrom, bmi, db, doneSets, getProfile, MEASURES } from '../db'
 import { weeklyStats } from '../gamification'
+import { machineById } from '../data/maquinas'
 import guia from './guia-mestre.md?raw'
 
 export const GUIA_MESTRE = guia
@@ -40,6 +41,9 @@ export async function buildContext() {
       line('Tempo por treino', `${profile.minutes} min`),
       line('Local', profile.location),
       line('Equipamento disponível', profile.equipment.join(', ') || 'não informado'),
+      line('Máquinas da academia', profile.gymMachines?.length
+        ? profile.gymMachines.map((id) => machineById.get(id)?.name).filter(Boolean).join(', ')
+        : 'não informadas (assuma uma academia comum)'),
       line('Prioridade muscular', profile.focus || 'equilibrado'),
       line('Lesões / limitações', profile.restrictions || 'nenhuma informada'),
       line('Observações', profile.notes),
@@ -85,7 +89,7 @@ export async function buildContext() {
   out.push('\n## Catálogo de exercícios')
   out.push('`ID | nome | grupo | equipamento | tier | foco`')
   out.push(catalog.map((e) =>
-    [e.id, e.name, e.muscle, e.equipmentDetail ?? e.equipment, e.tier ? `tier ${e.tier}` : '', e.focus ?? ''].filter(Boolean).join(' | '),
+    [e.id, e.name + (e.custom ? ' (criado pelo usuário)' : ''), e.muscle, e.equipmentDetail ?? e.equipment, e.tier ? `tier ${e.tier}` : '', e.focus ?? ''].filter(Boolean).join(' | '),
   ).join('\n'))
 
   return { markdown: out.join('\n'), validIds: new Set(catalog.map((e) => e.id)) }

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, EQUIPMENTS, MUSCLES, uid, type Exercise, type Muscle } from '../db'
 import { ExerciseInfo, filterExercises, Icon, initials, Modal, MuscleChips, TierBadge } from '../ui'
+import { MachineBrowser, MachineExerciseForm, machineOfExercise } from '../components/machines'
+import { machineById } from '../data/maquinas'
 
 export default function Library() {
   const all = useLiveQuery(() => db.exercises.toArray(), []) ?? []
@@ -9,6 +11,7 @@ export default function Library() {
   const [muscle, setMuscle] = useState<string | null>(null)
   const [best, setBest] = useState(false)
   const [editing, setEditing] = useState<Exercise | 'new' | null>(null)
+  const [tab, setTab] = useState<'exercicios' | 'maquinas'>('exercicios')
   const list = filterExercises(all, q, muscle).filter((e) => !best || ['S+', 'S', 'A'].includes(e.tier ?? ''))
   const visible = all.filter((e) => !e.hidden).length
 
@@ -19,9 +22,15 @@ export default function Library() {
           <h1>Exercícios</h1>
           <div className="sub">{visible} na biblioteca</div>
         </div>
-        <button className="btn primary" onClick={() => setEditing('new')}><Icon.plus /> Novo</button>
+        {tab === 'exercicios' && <button className="btn primary" onClick={() => setEditing('new')}><Icon.plus /> Novo</button>}
       </div>
 
+      <div className="seg" style={{ marginBottom: 14 }}>
+        <button className={tab === 'exercicios' ? 'on' : ''} onClick={() => setTab('exercicios')}>Exercícios</button>
+        <button className={tab === 'maquinas' ? 'on' : ''} onClick={() => setTab('maquinas')}>Máquinas</button>
+      </div>
+
+      {tab === 'maquinas' ? <MachineBrowser /> : (
       <div className="stack">
         <input className="input" placeholder="Buscar exercício…" value={q} onChange={(e) => setQ(e.target.value)} />
         <MuscleChips value={muscle} onChange={setMuscle} />
@@ -38,6 +47,7 @@ export default function Library() {
                   <div style={{ fontWeight: 600 }}>{e.name}</div>
                   <div className="small muted">{e.focus ?? e.muscle} · {e.equipment}</div>
                 </div>
+                {e.settings && <span title="Ajustes salvos">⚙️</span>}
                 {e.custom && <span className="tag accent">meu</span>}
                 <TierBadge tier={e.tier} />
               </div>
@@ -47,12 +57,16 @@ export default function Library() {
         </div>
       </div>
 
-      {editing && <ExerciseForm ex={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+      )}
+
+      {editing && (editing !== 'new' && editing.custom && editing.machineId && machineById.get(editing.machineId)
+        ? <MachineExerciseForm machine={machineById.get(editing.machineId)!} target={editing} onClose={() => setEditing(null)} />
+        : <ExerciseForm ex={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onMachines={() => { setEditing(null); setTab('maquinas') }} />)}
     </>
   )
 }
 
-function ExerciseForm({ ex, onClose }: { ex: Exercise | null; onClose: () => void }) {
+function ExerciseForm({ ex, onClose, onMachines }: { ex: Exercise | null; onClose: () => void; onMachines: () => void }) {
   const [name, setName] = useState(ex?.name ?? '')
   const [muscle, setMuscle] = useState<Muscle>(ex?.muscle ?? 'Peito')
   const [equipment, setEquipment] = useState(ex?.equipment ?? 'Halteres')
@@ -72,6 +86,15 @@ function ExerciseForm({ ex, onClose }: { ex: Exercise | null; onClose: () => voi
     onClose()
   }
 
+  const [adjusting, setAdjusting] = useState(false)
+  const machine = ex ? machineOfExercise(ex) : undefined
+  if (adjusting && machine && ex) return <MachineExerciseForm machine={machine} target={ex} onClose={onClose} />
+  const adjustBtn = machine && ex && (
+    <button className="btn block" onClick={() => setAdjusting(true)}>
+      ⚙️ {ex.settings ? 'Editar' : 'Salvar'} meus ajustes no(a) {machine.name}
+    </button>
+  )
+
   if (ex?.catalog) {
     return (
       <Modal title={ex.name} onClose={onClose}
@@ -79,6 +102,7 @@ function ExerciseForm({ ex, onClose }: { ex: Exercise | null; onClose: () => voi
         <div className="stack">
           <div className="small muted">{ex.muscle} · {ex.equipment}</div>
           <ExerciseInfo ex={ex} />
+          {adjustBtn}
           <label className="field">Minhas anotações
             <textarea className="input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ex.: máquina 3 da academia, banco no furo 4…" />
           </label>
@@ -99,7 +123,13 @@ function ExerciseForm({ ex, onClose }: { ex: Exercise | null; onClose: () => voi
       }
     >
       <div className="stack">
-        <label className="field">Nome<input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
+        {!ex && (
+          <button className="tip" style={{ border: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text)' }} onClick={onMachines}>
+            🏋️ <strong>É numa máquina?</strong> Configure pela aba Máquinas: o grupo muscular vem preenchido e você salva os ajustes (banco, rolo, polia…).
+          </button>
+        )}
+        {adjustBtn}
+        <label className="field">Nome<input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!ex} /></label>
         <div className="grid-2">
           <label className="field">Grupo muscular
             <select className="input" value={muscle} onChange={(e) => setMuscle(e.target.value as Muscle)}>

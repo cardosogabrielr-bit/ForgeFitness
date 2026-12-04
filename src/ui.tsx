@@ -124,10 +124,31 @@ export function TierBadge({ tier }: { tier?: string }) {
 }
 
 /* ---------- Ficha técnica do exercício (catálogo) ---------- */
+function SettingsLine({ ex }: { ex: Exercise }) {
+  const items = Object.entries(ex.settings ?? {}).filter(([, v]) => v)
+  if (!items.length && !ex.brand) return null
+  return (
+    <div className="settings-line">
+      ⚙️ {ex.brand && <strong>{ex.brand}{items.length ? ' · ' : ''}</strong>}
+      {items.map(([k, v]) => <span key={k}>{k}: <strong>{v}</strong></span>)}
+    </div>
+  )
+}
+
 export function ExerciseInfo({ ex }: { ex: Exercise }) {
-  if (!ex.catalog) return ex.notes ? <p className="small" style={{ margin: 0 }}>{ex.notes}</p> : null
+  if (!ex.catalog) {
+    if (!ex.notes && !ex.settings && !ex.brand) return null
+    return (
+      <div className="stack" style={{ gap: 8 }}>
+        {ex.equipmentDetail && <div className="small muted">{ex.equipmentDetail}</div>}
+        <SettingsLine ex={ex} />
+        {ex.notes && <p className="small" style={{ margin: 0 }}>{ex.notes}</p>}
+      </div>
+    )
+  }
   return (
     <div className="stack" style={{ gap: 10 }}>
+      <SettingsLine ex={ex} />
       <div className="row wrap">
         <TierBadge tier={ex.tier} />
         {ex.highlight && <span className="tag accent">★ {ex.highlight}</span>}
