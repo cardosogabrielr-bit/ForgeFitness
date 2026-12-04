@@ -57,9 +57,9 @@ jobs:
         uses: actions/deploy-pages@v4
 
   # Firebase Hosting (forge-fitness-cdd01.web.app), sem chave: Workload Identity Federation.
-  # Variáveis do repositório: GCP_WIF_PROVIDER e GCP_DEPLOY_SA (não são segredos).
+  # Identificadores públicos (não são segredos); só o repo ForgeFitness pode usar.
   firebase:
-    if: github.event_name != 'pull_request' && vars.GCP_WIF_PROVIDER != ''
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -73,8 +73,8 @@ jobs:
           path: dist
       - uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_DEPLOY_SA }}
+          workload_identity_provider: projects/397040987125/locations/global/workloadIdentityPools/github/providers/forge-repo
+          service_account: github-deploy@forge-fitness-cdd01.iam.gserviceaccount.com
       - uses: actions/setup-node@v4
         with:
           node-version: 24
