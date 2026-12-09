@@ -26,7 +26,8 @@ const hideNav = (path: string) => path.startsWith('/sessao/') || path.startsWith
 
 function Ads() {
   const loc = useLocation()
-  return <AdBanner visible={!hideNav(loc.pathname)} />
+  // Banner nas telas com abas e também no treino guiado/lista; nunca no modo FORGE nem no onboarding
+  return <AdBanner visible={!hideNav(loc.pathname) || /^\/(treino|sessao)\//.test(loc.pathname)} />
 }
 
 /** Tela atual para o Analytics (sem IDs: /sessao/abc → /sessao/:id) */

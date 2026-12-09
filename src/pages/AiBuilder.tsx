@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { DEFAULT_PROFILE, getProfile, saveProfile, type Profile } from '../db'
-import { buildPrompt, generatePlan, savePlan, type AiConfig, type GenerateResult } from '../ai'
+import { buildPrompt, generateFree, generatePlan, savePlan, type AiConfig, type FreeStatus, type GenerateResult } from '../ai'
+import { rewardedAvailable } from '../ads'
+import { FreeAiCard } from '../components/FreeAi'
 import { AiKeyCard, TrainingFields } from '../components/fields'
 import { Icon, TierBadge, useExerciseMap } from '../ui'
 
@@ -17,6 +19,10 @@ export default function AiBuilder() {
   const [result, setResult] = useState<GenerateResult | null>(null)
   const [makeActive, setMakeActive] = useState(true)
   const [prompt, setPrompt] = useState<string | null>(null)
+  const [free, setFree] = useState<FreeStatus | null>(null)
+  const onFree = useCallback((s: FreeStatus | null) => setFree(s), [])
+  // Sem chave própria no app Android → plano grátis (vídeos)
+  const freeMode = !cfg && rewardedAvailable
   const previewRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => { getProfile().then((x) => setP(x ?? DEFAULT_PROFILE)) }, [])
@@ -27,10 +33,14 @@ export default function AiBuilder() {
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((x) => (x ? { ...x, [k]: v } : x))
 
   const generate = async () => {
-    if (!cfg) return
+    if (!cfg && !(freeMode && free?.podeGerar)) return
     setLoading(true); setError(''); setResult(null)
     await saveProfile(p) // as respostas aqui atualizam o perfil, que vai no contexto da IA
-    try { setResult(await generatePlan(cfg, extra, setRetrying)); import('../cloud/analytics').then((m) => m.track('ai_plan_generated', { provider: cfg.provider })) }
+    try {
+      if (cfg) setResult(await generatePlan(cfg, extra, setRetrying))
+      else { const r = await generateFree(extra); setResult(r); setFree(r.estado) }
+      import('../cloud/analytics').then((m) => m.track('ai_plan_generated', { provider: cfg?.provider ?? 'gratis' }))
+    }
     catch (e) { setError((e as Error).message) }
     finally { setLoading(false); setRetrying(null) }
   }
@@ -54,6 +64,7 @@ export default function AiBuilder() {
       </div>
 
       <div className="stack">
+        {freeMode && <FreeAiCard onStatus={onFree} />}
         <AiKeyCard onChange={onCfg} />
 
         <div className="card stack">
@@ -63,10 +74,11 @@ export default function AiBuilder() {
           <label className="field">Pedido para esta ficha (opcional)
             <textarea className="input" placeholder="Ex.: quero terminar todo treino com abdômen, evitar terra convencional…" value={extra} onChange={(e) => setExtra(e.target.value)} />
           </label>
-          <button className="btn primary block" style={{ minHeight: 52 }} disabled={!cfg || loading} onClick={generate}>
+          <button className="btn primary block" style={{ minHeight: 52 }} disabled={(!cfg && !(freeMode && free?.podeGerar)) || loading} onClick={generate}>
             {loading ? (retrying ?? 'Montando sua ficha…') : result ? 'Gerar outra versão' : '✨ Montar ficha'}
           </button>
-          {!cfg && <p className="small muted" style={{ margin: 0 }}>Salve uma chave de IA acima para continuar.</p>}
+          {!cfg && !freeMode && <p className="small muted" style={{ margin: 0 }}>Salve uma chave de IA acima para continuar.</p>}
+          {freeMode && !free?.podeGerar && <p className="small muted" style={{ margin: 0 }}>Assista aos vídeos acima para liberar a ficha (ou use sua própria chave de IA).</p>}
           {error && <div className="tip" style={{ background: 'rgba(255,92,108,.14)', color: 'var(--danger)' }}>{error}</div>}
           <button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={showPrompt}>
             {prompt ? 'Ocultar' : 'Ver'} o que é enviado à IA

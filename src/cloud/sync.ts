@@ -306,6 +306,14 @@ export async function signOutCloud(clearLocal: boolean) {
     })
   }
 }
+/** Token da conta (para o servidor do FORGE) */
+export async function idToken(): Promise<string | null> {
+  if (!cloudConfigured) return null
+  const { authInst } = await firebase()
+  return authInst.currentUser ? authInst.currentUser.getIdToken() : null
+}
+export const currentUid = () => state.user?.uid ?? null
+
 export async function syncNow() { if (state.user) { await flush(); setState({ status: 'synced', lastSync: Date.now() }) } }
 
 /* ---------- Mensagens de erro em português ---------- */

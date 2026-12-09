@@ -6,7 +6,7 @@ import { buildContext, GUIA_MESTRE } from './ia/contexto'
 export type Provider = 'anthropic' | 'openai' | 'gemini' | 'deepseek'
 
 export const PROVIDERS: Record<Provider, { label: string; model: string; keyUrl: string; keyHint: string }> = {
-  anthropic: { label: 'Claude (Anthropic)', model: 'claude-sonnet-5-5', keyUrl: 'https://console.anthropic.com/settings/keys', keyHint: 'sk-ant-…' },
+  anthropic: { label: 'Claude (Anthropic)', model: 'claude-haiku-5-5', keyUrl: 'https://console.anthropic.com/settings/keys', keyHint: 'sk-ant-…' },
   openai: { label: 'ChatGPT (OpenAI)', model: 'gpt-5.6-terra', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-…' },
   deepseek: { label: 'DeepSeek', model: 'deepseek-flash', keyUrl: 'https://platform.deepseek.com/api_keys', keyHint: 'sk-…' },
   gemini: { label: 'Gemini (Google)', model: 'gemini-3.8-flash', keyUrl: 'https://aistudio.google.com/apikey', keyHint: 'AIza…' },
@@ -248,4 +248,29 @@ export async function savePlan(p: AiPlan, makeActive: boolean): Promise<string> 
   }
   await db.plans.add(plan)
   return plan.id
+}
+
+/* ---------- Plano grátis: ficha liberada por vídeos (servidor do FORGE, Claude Haiku) ---------- */
+
+export const FREE_API = 'https://southamerica-east1-forge-fitness-cdd01.cloudfunctions.net/forgeIa'
+export interface FreeStatus { videos: number; fichas: number; custo: number; faltam: number; podeGerar: boolean; limite: boolean; terminaEm: number | null }
+
+async function freeCall(path: string, init: RequestInit = {}) {
+  const { idToken } = await import('./cloud/sync')
+  const token = await idToken()
+  if (!token) throw new AiError('Entre na sua conta (Perfil) para usar a IA grátis.')
+  let r: Response
+  try { r = await fetch(FREE_API + path, { ...init, headers: { ...(init.headers ?? {}), authorization: `Bearer ${token}`, 'content-type': 'application/json' } }) }
+  catch { throw new AiError('Não foi possível conectar ao servidor do FORGE. Verifique a internet.') }
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new AiError(j.erro ?? `Erro ${r.status} no servidor do FORGE.`)
+  return j
+}
+
+export const freeStatus = (): Promise<FreeStatus> => freeCall('/estado')
+
+export async function generateFree(extra = ''): Promise<GenerateResult & { estado: FreeStatus }> {
+  const { system, user, validIds } = await buildPrompt(extra)
+  const j = await freeCall('/ficha', { method: 'POST', body: JSON.stringify({ system, user }) })
+  return { ...sanitize(j.ficha, validIds), estado: j.estado }
 }

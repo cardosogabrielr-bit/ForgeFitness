@@ -163,6 +163,15 @@ O login é **opcional**: sem conta, o app funciona offline só no aparelho. Com 
 - **Login:** Google e e-mail/senha ativos; domínio autorizado `cardosogabrielr-bit.github.io`.
 - **Firestore:** modo produção em `southamerica-east1` (São Paulo), com as regras de `firestore.rules` publicadas. Para mudar as regras, edite o arquivo e cole na aba **Regras** do console.
 
+## Plano grátis: ficha com IA por vídeos (Android)
+- Sem chave própria, o app Android libera **1 ficha a cada 15 dias** depois de **5 vídeos premiados** (cada nova versão no mesmo ciclo: +2 vídeos; máx. 4 fichas por ciclo). O progresso fica salvo durante o ciclo.
+- A confirmação de cada vídeo vai **direto do Google para o servidor** (verificação SSV do AdMob, assinada), então não dá para burlar pelo app.
+- A ficha é gerada pelo **Claude Haiku 5.5** no servidor; a chave fica só no **Secret Manager** (`anthropic-api-key`). Se a IA falhar, os vídeos voltam.
+- Servidor: `functions/` (Cloud Functions 2ª geração, São Paulo): `admobSsv` e `forgeIa` (`/estado`, `/ficha`). Deploy automático em `.github/workflows/functions.yml` (sem chave, via Workload Identity). Configuração inicial: `scripts/gcp-functions-setup.sh`.
+- Estado por usuário em `users/{uid}/private/ia` (só leitura pelo app); uso da IA registrado em `iaUso`.
+- Mais anúncios do plano grátis: banner no rodapé (também no treino guiado/lista; nunca no FORGE) e tela cheia ao concluir o treino (no máx. 1 a cada 3 h).
+- A versão web pessoal não mostra anúncios e usa a própria chave de IA (padrão: Claude Haiku 5.5).
+
 ## Estatísticas de uso (Google Analytics)
 - O app pede **consentimento** (LGPD) num aviso na primeira visita; dá para mudar no **Perfil**. Sem "Aceitar", o Analytics nem é carregado.
 - Sinais de anúncios ficam negados (`ad_storage`, `ad_user_data`, `ad_personalization`).

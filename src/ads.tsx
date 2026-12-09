@@ -18,8 +18,13 @@ import { Capacitor } from '@capacitor/core'
 // IDs da conta AdMob do FORGE (não são segredos: ficam dentro do app publicado)
 export const ADMOB_APP_ID = 'ca-app-pub-1853804616122123~2818494082' // também no AndroidManifest.xml
 const ADMOB_BANNER_ID = 'ca-app-pub-1853804616122123/4447058495'
-// ID oficial de teste do Google para banner adaptativo (usar em desenvolvimento)
+// Blocos em tela cheia (preencher quando criados no AdMob; vazio = só anúncios de teste)
+const ADMOB_REWARDED_ID = 'ca-app-pub-1853804616122123/REWARDED_PENDENTE'
+const ADMOB_INTERSTITIAL_ID = 'ca-app-pub-1853804616122123/INTERSTITIAL_PENDENTE'
+// IDs oficiais de teste do Google (usar em desenvolvimento)
 const ADMOB_TEST_BANNER = 'ca-app-pub-3940256099942544/9214589741'
+const ADMOB_TEST_REWARDED = 'ca-app-pub-3940256099942544/5224354917'
+const ADMOB_TEST_INTERSTITIAL = 'ca-app-pub-3940256099942544/1033173712'
 const env = import.meta.env
 const isNative = Capacitor.isNativePlatform()
 
@@ -53,6 +58,8 @@ const setAdHeight = (px: number, withSafeArea = false) => {
 
 /* ---------- Android: AdMob ---------- */
 let admobReady: Promise<void> | null = null
+let admobInit: Promise<void> | null = null
+const ensureAdMob = () => (admobInit ??= initAdMob())
 async function initAdMob() {
   const { AdMob, AdmobConsentStatus } = await import('@capacitor-community/admob')
   await AdMob.initialize({ initializeForTesting: ADS.test })
@@ -65,7 +72,7 @@ async function initAdMob() {
 
 async function showNative(visible: boolean) {
   const { AdMob, BannerAdPosition, BannerAdSize, BannerAdPluginEvents } = await import('@capacitor-community/admob')
-  admobReady ??= initAdMob().then(async () => {
+  admobReady ??= ensureAdMob().then(async () => {
     await AdMob.addListener(BannerAdPluginEvents.SizeChanged, (s) => setAdHeight(s.height))
     await AdMob.showBanner({
       adId: ADS.test ? ADMOB_TEST_BANNER : ADS.admobId,
@@ -116,4 +123,51 @@ export function AdBanner({ visible }: { visible: boolean }) {
 
   if (!adsEnabled || isNative || !visible) return null
   return <div className="ad-bar" role="complementary" aria-label="Publicidade"><WebBanner /></div>
+}
+
+/* ---------- Tela cheia (só no app Android) ---------- */
+const realId = (id: string) => !!id && !id.includes('PENDENTE')
+const rewardedId = () => (ADS.test || !realId(ADMOB_REWARDED_ID) ? ADMOB_TEST_REWARDED : ADMOB_REWARDED_ID)
+/** Vídeos premiados disponíveis (app nativo; em teste usa o bloco de teste do Google) */
+export const rewardedAvailable = isNative
+
+/**
+ * Mostra um vídeo premiado. O servidor recebe a confirmação direto do Google (SSV) com o `userId`.
+ * Resolve true se a pessoa assistiu até ganhar a recompensa.
+ */
+export async function showRewarded(userId: string): Promise<boolean> {
+  if (!isNative) return false
+  await ensureAdMob()
+  const { AdMob, RewardAdPluginEvents } = await import('@capacitor-community/admob')
+  let earned = false
+  const subs = [
+    await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => { earned = true }),
+  ]
+  try {
+    await AdMob.prepareRewardVideoAd({ adId: rewardedId(), isTesting: ADS.test || !realId(ADMOB_REWARDED_ID), ssv: { userId } })
+    await new Promise<void>((resolve, reject) => {
+      AdMob.addListener(RewardAdPluginEvents.Dismissed, () => resolve()).then((h) => subs.push(h))
+      AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => reject(new Error('O vídeo não pôde ser exibido.'))).then((h) => subs.push(h))
+      AdMob.showRewardVideoAd().catch(reject)
+    })
+    return earned
+  } finally {
+    subs.forEach((h) => h.remove())
+  }
+}
+
+const INTERSTITIAL_GAP = 3 * 3600 * 1000 // no máximo 1 a cada 3 horas
+/** Anúncio em tela cheia depois de concluir o treino (Android). Nunca bloqueia a navegação. */
+export async function maybeShowInterstitial() {
+  if (!isNative) return
+  try {
+    const last = Number(localStorage.getItem('forge-last-interstitial') || 0)
+    if (Date.now() - last < INTERSTITIAL_GAP) return
+    await ensureAdMob()
+    const { AdMob } = await import('@capacitor-community/admob')
+    const test = ADS.test || !realId(ADMOB_INTERSTITIAL_ID)
+    await AdMob.prepareInterstitial({ adId: test ? ADMOB_TEST_INTERSTITIAL : ADMOB_INTERSTITIAL_ID, isTesting: test })
+    await AdMob.showInterstitial()
+    localStorage.setItem('forge-last-interstitial', String(Date.now()))
+  } catch { /* sem anúncio disponível: segue normalmente */ }
 }

@@ -1,0 +1,40 @@
+name: Deploy do servidor (Cloud Functions)
+
+on:
+  push:
+    branches: [main]
+    paths: ['functions/**', 'scripts/deploy-functions.sh', '.github/workflows/functions.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: functions
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci || npm install
+        working-directory: functions
+      - run: npm test
+        working-directory: functions
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/397040987125/locations/global/workloadIdentityPools/github/providers/forge-repo
+          service_account: github-deploy@forge-fitness-cdd01.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: bash scripts/deploy-functions.sh

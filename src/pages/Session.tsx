@@ -188,7 +188,11 @@ export default function SessionPage() {
             <button className="btn ok block" style={{ minHeight: 52, fontSize: '1.05rem' }} onClick={finish}><Icon.check /> Finalizar treino</button>
           </>
         )}
-        {readOnly && <button className="btn block" onClick={() => nav('/')}>Concluído — voltar ao início</button>}
+        {readOnly && <button className="btn block" onClick={async () => {
+          // anúncio em tela cheia só logo após concluir (não ao rever treinos antigos)
+          if (s.finishedAt && Date.now() - s.finishedAt < 30 * 60 * 1000) await (await import('../ads')).maybeShowInterstitial()
+          nav('/')
+        }}>Concluído — voltar ao início</button>}
       </div>
       <div style={{ height: 110 }} />
 

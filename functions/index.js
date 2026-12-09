@@ -66,7 +66,7 @@ functions.http('forgeIa', async (req, res) => {
   if (req.method !== 'POST' || !rota.endsWith('/ficha')) return res.status(404).json({ erro: 'rota' })
 
   const { system, user } = req.body ?? {}
-  if (typeof system !== 'string' || typeof user !== 'string' || system.length > 30000 || user.length > 90000)
+  if (typeof system !== 'string' || typeof user !== 'string' || system.length > 120000 || user.length > 30000)
     return res.status(400).json({ erro: 'Pedido inválido.' })
 
   // Reserva os vídeos antes de chamar a IA (devolve se falhar)
