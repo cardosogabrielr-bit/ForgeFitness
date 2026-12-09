@@ -83,6 +83,30 @@ ${JSON.stringify(SCHEMA)}`
 
 class AiError extends Error {}
 
+/* ---------- Novas tentativas quando o provedor está congestionado ---------- */
+
+const RETRY_STATUS = new Set([429, 500, 502, 503, 504, 529])
+const MAX_TRIES = 4
+let onStatus: ((msg: string | null) => void) | null = null
+
+/** fetch com novas tentativas (503 "congestionado", 529 "overloaded", limite momentâneo, falha de rede) */
+async function retryFetch(url: string, init: RequestInit): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    let res: Response | undefined
+    try { res = await fetch(url, init) } catch (e) { if (attempt >= MAX_TRIES) throw e }
+    if (res && (!RETRY_STATUS.has(res.status) || attempt >= MAX_TRIES)) { onStatus?.(null); return res }
+    // 429 por falta de crédito não melhora esperando
+    if (res?.status === 429) {
+      const body = await res.clone().text().catch(() => '')
+      if (/credit|billing|quota|insufficient/i.test(body) && !/rate/i.test(body)) { onStatus?.(null); return res }
+    }
+    const after = Number(res?.headers.get('retry-after'))
+    const wait = after > 0 && after <= 20 ? after * 1000 : 2000 * 2 ** (attempt - 1) + Math.random() * 800
+    onStatus?.(`Provedor congestionado, tentando de novo (${attempt + 1}/${MAX_TRIES})…`)
+    await new Promise((r) => setTimeout(r, wait))
+  }
+}
+
 async function check(res: Response) {
   if (res.ok) return res.json()
   let detail = ''
@@ -90,6 +114,7 @@ async function check(res: Response) {
   if (res.status === 401 || res.status === 403) throw new AiError('Chave de API inválida ou sem permissão.' + (detail ? ` (${detail})` : ''))
   if (res.status === 404) throw new AiError(`Modelo não encontrado. Confira o nome do modelo.${detail ? ` (${detail})` : ''}`)
   if (res.status === 429) throw new AiError('Limite de uso atingido ou conta sem créditos. Tente de novo em instantes.')
+  if ([500, 502, 503, 504, 529].includes(res.status)) throw new AiError(`O provedor de IA está congestionado agora (erro ${res.status}), mesmo depois de ${MAX_TRIES} tentativas. Espere um pouco ou troque de provedor no Perfil.`)
   throw new AiError(`Erro ${res.status} do provedor de IA.${detail ? ` ${detail}` : ''}`)
 }
 
@@ -100,7 +125,7 @@ function parseJson(text: string): unknown {
 }
 
 async function callAnthropic(cfg: AiConfig, system: string, user: string) {
-  const data = await check(await fetch('https://api.anthropic.com/v1/messages', {
+  const data = await check(await retryFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -121,7 +146,7 @@ async function callAnthropic(cfg: AiConfig, system: string, user: string) {
 }
 
 async function callOpenAI(cfg: AiConfig, system: string, user: string) {
-  const data = await check(await fetch('https://api.openai.com/v1/chat/completions', {
+  const data = await check(await retryFetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.apiKey}` },
     body: JSON.stringify({
@@ -135,7 +160,7 @@ async function callOpenAI(cfg: AiConfig, system: string, user: string) {
 
 // API compatível com a da OpenAI
 async function callDeepSeek(cfg: AiConfig, system: string, user: string) {
-  const data = await check(await fetch('https://api.deepseek.com/chat/completions', {
+  const data = await check(await retryFetch('https://api.deepseek.com/chat/completions', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.apiKey}` },
     body: JSON.stringify({
@@ -151,7 +176,7 @@ async function callDeepSeek(cfg: AiConfig, system: string, user: string) {
 
 async function callGemini(cfg: AiConfig, system: string, user: string) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`
-  const data = await check(await fetch(url, {
+  const data = await check(await retryFetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.apiKey },
     body: JSON.stringify({
@@ -195,7 +220,8 @@ function sanitize(raw: unknown, valid: Set<string>): GenerateResult {
   return { plan: { name: String(r.name || 'Ficha gerada por IA').slice(0, 80), notes: r.notes ? String(r.notes) : undefined, workouts }, dropped }
 }
 
-export async function generatePlan(cfg: AiConfig, extra = ''): Promise<GenerateResult> {
+export async function generatePlan(cfg: AiConfig, extra = '', status?: (msg: string | null) => void): Promise<GenerateResult> {
+  onStatus = status ?? null
   const { system, user, validIds } = await buildPrompt(extra)
   const call = { anthropic: callAnthropic, openai: callOpenAI, gemini: callGemini, deepseek: callDeepSeek }[cfg.provider]
   let raw: unknown

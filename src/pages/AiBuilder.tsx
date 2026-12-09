@@ -12,6 +12,7 @@ export default function AiBuilder() {
   const [p, setP] = useState<Profile | null>(null)
   const [extra, setExtra] = useState('')
   const [loading, setLoading] = useState(false)
+  const [retrying, setRetrying] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [result, setResult] = useState<GenerateResult | null>(null)
   const [makeActive, setMakeActive] = useState(true)
@@ -29,9 +30,9 @@ export default function AiBuilder() {
     if (!cfg) return
     setLoading(true); setError(''); setResult(null)
     await saveProfile(p) // as respostas aqui atualizam o perfil, que vai no contexto da IA
-    try { setResult(await generatePlan(cfg, extra)); import('../cloud/analytics').then((m) => m.track('ai_plan_generated', { provider: cfg.provider })) }
+    try { setResult(await generatePlan(cfg, extra, setRetrying)); import('../cloud/analytics').then((m) => m.track('ai_plan_generated', { provider: cfg.provider })) }
     catch (e) { setError((e as Error).message) }
-    finally { setLoading(false) }
+    finally { setLoading(false); setRetrying(null) }
   }
   const showPrompt = async () => {
     if (prompt) return setPrompt(null)
@@ -63,7 +64,7 @@ export default function AiBuilder() {
             <textarea className="input" placeholder="Ex.: quero terminar todo treino com abdômen, evitar terra convencional…" value={extra} onChange={(e) => setExtra(e.target.value)} />
           </label>
           <button className="btn primary block" style={{ minHeight: 52 }} disabled={!cfg || loading} onClick={generate}>
-            {loading ? 'Montando sua ficha…' : result ? 'Gerar outra versão' : '✨ Montar ficha'}
+            {loading ? (retrying ?? 'Montando sua ficha…') : result ? 'Gerar outra versão' : '✨ Montar ficha'}
           </button>
           {!cfg && <p className="small muted" style={{ margin: 0 }}>Salve uma chave de IA acima para continuar.</p>}
           {error && <div className="tip" style={{ background: 'rgba(255,92,108,.14)', color: 'var(--danger)' }}>{error}</div>}
