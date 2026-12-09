@@ -35,3 +35,4 @@ android/app/release
 .env
 .env.*
 !.env.example
+functions/node_modules/
