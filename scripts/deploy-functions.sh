@@ -12,5 +12,5 @@ common=(--gen2 --project=$P --region=$R --runtime=nodejs22 --source="$DIR" --tri
 gcloud functions deploy admobSsv "${common[@]}" --entry-point=admobSsv --timeout=30s \
   --set-env-vars="ADMOB_REWARDED_UNITS=${UNITS}"
 gcloud functions deploy forgeIa "${common[@]}" --entry-point=forgeIa --timeout=120s \
-  --set-env-vars="MODELO=claude-haiku-5-5" --set-secrets="ANTHROPIC_API_KEY=anthropic-api-key:latest"
+  --set-env-vars="MODELO=claude-haiku-5-5,ADMIN_EMAILS=${ADMIN_EMAILS:-cardosogabrielr@gmail.com}" --set-secrets="ANTHROPIC_API_KEY=anthropic-api-key:latest"
 echo "URLs:"; for f in admobSsv forgeIa; do echo "https://$R-$P.cloudfunctions.net/$f"; done

@@ -13,6 +13,7 @@ import { SCHEMA } from './schema.js'
 initializeApp()
 const fs = getFirestore()
 const MODELO = process.env.MODELO || 'claude-haiku-5-5'
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)
 const AD_UNITS = (process.env.ADMOB_REWARDED_UNITS || '').split(',').map((s) => s.trim()).filter(Boolean)
 const docIa = (uid) => fs.doc(`users/${uid}/private/ia`)
 
@@ -54,14 +55,19 @@ functions.http('forgeIa', async (req, res) => {
   }
   if (req.method === 'OPTIONS') return res.status(204).send('')
 
-  let uid
-  try { uid = (await getAuth().verifyIdToken((req.get('authorization') ?? '').replace(/^Bearer /, ''))).uid }
-  catch { return res.status(401).json({ erro: 'Entre na sua conta para usar a IA grátis.' }) }
+  let uid, admin = false
+  try {
+    const t = await getAuth().verifyIdToken((req.get('authorization') ?? '').replace(/^Bearer /, ''))
+    uid = t.uid
+    // contas liberadas (dono do app): geram sem vídeos
+    admin = !!t.email && t.email_verified === true && ADMIN_EMAILS.includes(t.email.toLowerCase())
+  } catch { return res.status(401).json({ erro: 'Entre na sua conta para usar a IA.' }) }
+  const estadoDe = (c) => (admin ? { ...resumo(c), admin: true, podeGerar: true, faltam: 0, custo: 0, limite: false } : resumo(c))
 
   const rota = req.path.replace(/\/+$/, '')
   if (req.method === 'GET' && rota.endsWith('/estado')) {
     const c = cicloAtual((await docIa(uid).get()).data(), Date.now())
-    return res.json(resumo(c))
+    return res.json(estadoDe(c))
   }
   if (req.method !== 'POST' || !rota.endsWith('/ficha')) return res.status(404).json({ erro: 'rota' })
 
@@ -69,9 +75,9 @@ functions.http('forgeIa', async (req, res) => {
   if (typeof system !== 'string' || typeof user !== 'string' || system.length > 120000 || user.length > 30000)
     return res.status(400).json({ erro: 'Pedido inválido.' })
 
-  // Reserva os vídeos antes de chamar a IA (devolve se falhar)
-  let custo
-  try {
+  // Reserva os vídeos antes de chamar a IA (devolve se falhar); contas liberadas não gastam vídeos
+  let custo = 0
+  if (!admin) try {
     custo = await fs.runTransaction(async (t) => {
       const c = cicloAtual((await t.get(docIa(uid))).data(), Date.now())
       const k = custoProxima(c)
@@ -86,12 +92,12 @@ functions.http('forgeIa', async (req, res) => {
     throw e
   }
 
-  const devolver = () => docIa(uid).update({ videos: FieldValue.increment(custo), fichas: FieldValue.increment(-1) }).catch(() => undefined)
+  const devolver = () => !custo ? Promise.resolve() : docIa(uid).update({ videos: FieldValue.increment(custo), fichas: FieldValue.increment(-1) }).catch(() => undefined)
   try {
     const r = await chamarClaude(system, user)
-    await fs.collection('iaUso').add({ uid, at: Date.now(), modelo: MODELO, in: r.usage?.input_tokens ?? 0, out: r.usage?.output_tokens ?? 0 })
+    await fs.collection('iaUso').add({ uid, admin, at: Date.now(), modelo: MODELO, in: r.usage?.input_tokens ?? 0, out: r.usage?.output_tokens ?? 0 })
     const c = cicloAtual((await docIa(uid).get()).data(), Date.now())
-    res.json({ ficha: r.ficha, estado: resumo(c) })
+    res.json({ ficha: r.ficha, estado: estadoDe(c) })
   } catch (e) {
     await devolver()
     console.error('IA erro', e)

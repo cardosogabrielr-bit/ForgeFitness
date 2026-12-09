@@ -174,7 +174,7 @@ O login é **opcional**: sem conta, o app funciona offline só no aparelho. Com 
 - Servidor: `functions/` (Cloud Functions 2ª geração, São Paulo): `admobSsv` e `forgeIa` (`/estado`, `/ficha`). Deploy automático em `.github/workflows/functions.yml` (sem chave, via Workload Identity). Configuração inicial: `scripts/gcp-functions-setup.sh`.
 - Estado por usuário em `users/{uid}/private/ia` (só leitura pelo app); uso da IA registrado em `iaUso`.
 - Mais anúncios do plano grátis: banner no rodapé (também no treino guiado/lista; nunca no FORGE) e tela cheia ao concluir o treino (no máx. 1 a cada 3 h).
-- A versão web pessoal não mostra anúncios e usa a própria chave de IA (padrão: Claude Haiku 5.5).
+- **Nenhuma chave de IA fica no app.** Toda ficha é gerada pelo servidor. Contas liberadas (`ADMIN_EMAILS`, hoje o dono do app) geram sem vídeos; a versão web pessoal não mostra anúncios.
 
 ## Estatísticas de uso (Google Analytics)
 - O app pede **consentimento** (LGPD) num aviso na primeira visita; dá para mudar no **Perfil**. Sem "Aceitar", o Analytics nem é carregado.

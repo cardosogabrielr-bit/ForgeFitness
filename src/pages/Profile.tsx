@@ -6,7 +6,7 @@ import {
   ageFrom, bmi, db, DEFAULT_PROFILE, exportData, importData, MEASURES, saveProfile, uid,
   type BodyLog, type Profile as P,
 } from '../db'
-import { AiKeyCard, Choice, TrainingFields } from '../components/fields'
+import { Choice, TrainingFields } from '../components/fields'
 import { AccountCard } from '../components/account'
 import { GymMachinesPicker } from '../components/machines'
 import { useConsent } from '../components/ConsentBanner'
@@ -169,13 +169,12 @@ function ProfileInner({ initial }: { initial: P }) {
 
       {/* IA */}
       <div className="section-title">Inteligência artificial</div>
-      <AiKeyCard />
 
       {/* Dados */}
       <div className="section-title">Seus dados</div>
       <div className="card stack">
         <p className="small muted" style={{ margin: 0 }}>
-          Os dados ficam salvos neste aparelho e, se você entrou na conta, também na nuvem. O backup é uma cópia extra em arquivo. A chave de IA não entra no backup nem na nuvem.
+          Os dados ficam salvos neste aparelho e, se você entrou na conta, também na nuvem. O backup é uma cópia extra em arquivo.
         </p>
         <div className="row wrap">
           <button className="btn" onClick={doExport}>Exportar backup</button>

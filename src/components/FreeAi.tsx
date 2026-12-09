@@ -18,11 +18,10 @@ export function FreeAiCard({ onStatus }: { onStatus: (s: FreeStatus | null) => v
   }, [onStatus])
   useEffect(() => { if (uid) refresh() }, [uid, refresh])
 
-  if (!rewardedAvailable) return null
   if (!uid) return (
     <div className="card stack">
       <h3>🎬 IA grátis</h3>
-      <p className="small muted" style={{ margin: 0 }}>Entre na sua conta (Perfil → Conta) para liberar fichas com IA assistindo a vídeos.</p>
+      <p className="small muted" style={{ margin: 0 }}>Entre na sua conta (Perfil → Conta) para montar fichas com IA.</p>
     </div>
   )
 
@@ -44,6 +43,16 @@ export function FreeAiCard({ onStatus }: { onStatus: (s: FreeStatus | null) => v
     } catch (e) { setError((e as Error).message || 'Nenhum vídeo disponível agora. Tente de novo em instantes.') }
     finally { setBusy(null) }
   }
+
+  // Conta liberada no servidor: sem vídeos
+  if (st?.admin) return null
+  // Fora do app Android não há vídeos premiados
+  if (st && !rewardedAvailable) return (
+    <div className="card stack">
+      <h3>🎬 IA grátis</h3>
+      <p className="small muted" style={{ margin: 0 }}>A ficha com IA grátis é liberada assistindo a vídeos no app FORGE para Android.</p>
+    </div>
+  )
 
   const pct = st ? Math.min(100, (st.videos / st.custo) * 100) : 0
   return (
