@@ -14,8 +14,8 @@ android {
         applicationId "br.com.forge.treinos"
         minSdkVersion rootProject.ext.minSdkVersion
         // No CI: número da execução do GitHub Actions (cada APK de teste é uma versão nova)
-        versionCode (System.getenv("VERSION_CODE") ?: "1").toInteger()
-        versionName System.getenv("VERSION_NAME") ?: "1.0"
+        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInteger()
+        versionName = (System.getenv("VERSION_NAME") ?: "1.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
