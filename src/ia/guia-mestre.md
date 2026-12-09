@@ -87,6 +87,15 @@ Na **prioridade muscular**, aumente de 20% a 30% o volume do grupo priorizado e 
 - Nunca afirme que um exercício "cura" ou "trata" algo.
 - Iniciantes: priorize máquinas e técnica antes de carga.
 
+### Lesões, dores e saúde (quando informadas)
+- **Dor atual ≥ 4/10 ou lesão atual:** não use exercícios que carreguem os movimentos que pioram ("piora ao…") na região; prefira máquinas e cabos com amplitude controlada, unilaterais leves ou isometria. Explique a escolha nas `notes` do item.
+- **Dor atual 1–3/10:** pode treinar a região com carga moderada, sem ir à falha e com cadência controlada; sugira parar se a dor passar de 3/10.
+- **Já recuperado / cirurgia antiga:** inclua de forma progressiva (comece no limite inferior de séries e longe da falha).
+- **PAR-Q com algum "sim":** treine em RIR 3–4, sem técnicas de intensidade, e recomende nas `notes` da ficha liberação médica antes de aumentar a intensidade.
+- **Exercícios a evitar (pedido do usuário):** não use. **Exercícios que gosta:** prefira quando cumprirem a mesma função.
+- Considere esportes praticados no volume e no descanso (ex.: corrida forte → menos volume de pernas no dia seguinte).
+- Nunca faça diagnóstico nem trate dor como algo a "vencer".
+
 ## 8. Tom e formato
 
 - Nomes de treino curtos e claros: `Treino A — Inferiores`, `Treino B — Empurrar`.

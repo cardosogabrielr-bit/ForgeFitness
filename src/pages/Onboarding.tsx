@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { db, DEFAULT_PROFILE, getProfile, saveProfile, uid, type Profile } from '../db'
+import { emptyHealth, GoalsDetailEditor, InjuriesEditor, ParqEditor } from '../components/health'
 import { Choice, MultiChoice } from '../components/fields'
 import { DAYS, EQUIP, EXPERIENCE, GOAL_HINT, GOALS, LEVELS, LOCATIONS, MINUTES, SEXES } from '../options'
 import { Icon, Modal } from '../ui'
@@ -33,10 +34,14 @@ export default function Onboarding() {
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }))
   const num = (v: string) => (v === '' ? undefined : Number(v.replace(',', '.')))
 
-  const steps: { title: string; sub?: string; body: ReactNode; valid?: boolean; optional?: boolean }[] = [
+  const [mode, setMode] = useState<'rapido' | 'completo'>('rapido')
+  const health = d.health ?? emptyHealth()
+  const setHealth = (patch: Partial<typeof health>) => set('health', { ...health, ...patch })
+
+  const allSteps: { title: string; sub?: string; body: ReactNode; valid?: boolean; optional?: boolean; only?: 'rapido' | 'completo' }[] = [
     {
       title: 'Bem-vindo ao FORGE',
-      sub: 'Algumas perguntas rápidas para montar seu perfil. Leva menos de 2 minutos e você pode mudar tudo depois.',
+      sub: 'Vamos montar seu perfil. Escolha o rápido (1 minuto) ou o completo (uns 4 minutos), que inclui lesões, dores e objetivos em detalhe para a IA montar treinos mais seguros. Dá para mudar tudo depois no Perfil.',
       body: (
         <>
           <div className="hero-emblem"><img src="./favicon.svg" alt="" /></div>
@@ -120,9 +125,36 @@ export default function Onboarding() {
       valid: d.equipment.length > 0,
     },
     {
+      title: 'Seus objetivos em detalhe',
+      sub: 'Quanto mais claro o objetivo, melhor a ficha.',
+      optional: true, only: 'completo',
+      body: <GoalsDetailEditor h={health} set={setHealth} weightGoal={d.weightGoal} setWeightGoal={(v) => set('weightGoal', v)} focus={d.focus} setFocus={(v) => set('focus', v)} />,
+    },
+    {
+      title: 'Lesões, dores ou cirurgias?',
+      sub: 'Marque as regiões que incomodam hoje ou que já tiveram problema. A IA evita os movimentos que pioram.',
+      optional: true, only: 'completo',
+      body: <InjuriesEditor value={health.injuries} onChange={(v) => setHealth({ injuries: v })} />,
+    },
+    {
+      title: 'Sua saúde',
+      sub: 'Perguntas rápidas de prontidão para o exercício (PAR-Q).',
+      optional: true, only: 'completo',
+      body: <ParqEditor value={health.parq} onChange={(v) => setHealth({ parq: v })} />,
+    },
+    {
+      title: 'Algo mais que a IA deva saber?',
+      optional: true, only: 'completo',
+      body: (
+        <label className="field">Observações livres
+          <textarea className="input" placeholder="Ex.: trabalho sentado o dia todo, treino em jejum, tenho só 40 min às terças…" value={d.notes} onChange={(e) => set('notes', e.target.value)} />
+        </label>
+      ),
+    },
+    {
       title: 'Algo a considerar?',
       sub: 'Opcional, mas ajuda a IA a montar um treino seguro para você.',
-      optional: true,
+      optional: true, only: 'rapido',
       body: (
         <div className="stack">
           <label className="field">Quer priorizar algum músculo?
@@ -136,10 +168,13 @@ export default function Onboarding() {
     },
   ]
 
+  const steps = allSteps.filter((x) => !x.only || x.only === mode)
+
   const finish = async (dest: string) => {
     const { weight, ...profile } = d
     const prev = await getProfile()
-    await saveProfile({ ...profile, name: profile.name.trim(), onboardedAt: prev?.onboardedAt ?? Date.now() })
+    const h = mode === 'completo' ? { ...health, completedAt: Date.now() } : profile.health
+    await saveProfile({ ...profile, health: h, name: profile.name.trim(), onboardedAt: prev?.onboardedAt ?? Date.now() })
     if (weight) {
       const today = (await db.bodyLogs.toArray()).find((l) => new Date(l.date).toDateString() === new Date().toDateString())
       await db.bodyLogs.put({ ...(today ?? {}), id: today?.id ?? uid(), date: today?.date ?? Date.now(), weight, updatedAt: Date.now() })
@@ -176,10 +211,21 @@ export default function Onboarding() {
             {s.sub && <p className="muted" style={{ margin: '8px 0 0' }}>{s.sub}</p>}
           </div>
           {s.body}
-          <button className="btn primary block" style={{ minHeight: 52, marginTop: 8 }} disabled={s.valid === false}
-            onClick={() => setStep(step + 1)}>
-            {step === 0 ? 'Começar' : s.optional ? 'Continuar' : 'Próximo'}
-          </button>
+          {step === 0 ? (
+            <div className="stack" style={{ marginTop: 8 }}>
+              <button className="btn primary block" style={{ minHeight: 56 }} onClick={() => { setMode('completo'); setStep(1) }}>
+                🧭 Completo · ~4 min<br /><span className="small" style={{ fontWeight: 500 }}>Inclui lesões, dores, saúde e objetivos detalhados</span>
+              </button>
+              <button className="btn block" style={{ minHeight: 52 }} onClick={() => { setMode('rapido'); setStep(1) }}>
+                ⚡ Rápido · ~1 min
+              </button>
+            </div>
+          ) : (
+            <button className="btn primary block" style={{ minHeight: 52, marginTop: 8 }} disabled={s.valid === false}
+              onClick={() => setStep(step + 1)}>
+              {s.optional ? 'Continuar' : 'Próximo'}
+            </button>
+          )}
         </div>
       ) : (
         <div className="stack" style={{ gap: 18 }}>

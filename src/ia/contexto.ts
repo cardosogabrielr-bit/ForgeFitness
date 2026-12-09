@@ -50,7 +50,20 @@ export async function buildContext() {
       line('Prioridade muscular', profile.focus || 'equilibrado'),
       line('Lesões / limitações', profile.restrictions || 'nenhuma informada'),
       line('Observações', profile.notes),
+      line('Objetivos secundários', profile.health?.secondaryGoals?.join(', ')),
+      line('Prazo da meta', profile.health?.targetDate),
+      line('Motivação', profile.health?.motivation),
+      line('Esportes praticados', profile.health?.sports),
+      line('Exercícios que gosta', profile.health?.likes),
+      line('Exercícios a evitar (pedido do usuário)', profile.health?.avoid),
     ].filter(Boolean).join('\n'))
+    const h = profile.health
+    if (h?.injuries?.length) {
+      out.push('\n### Lesões, dores e limitações por região')
+      out.push(h.injuries.map((i) => `- ${i.region}: ${i.kind.toLowerCase()} ${i.status === 'atual' ? `atual, dor ${i.pain ?? 0}/10` : 'já recuperada'}`
+        + (i.triggers?.length ? `; piora ao: ${i.triggers.join(', ').toLowerCase()}` : '') + (i.note ? `; ${i.note}` : '')).join('\n'))
+    }
+    if (h?.parq?.length) out.push(`\n**Prontidão (PAR-Q): respondeu SIM em ${h.parq.length} pergunta(s) — ${h.parq.join(', ')}.** Use intensidade conservadora.`)
   } else out.push('_Perfil não preenchido._')
 
   out.push('\n## Medidas corporais')

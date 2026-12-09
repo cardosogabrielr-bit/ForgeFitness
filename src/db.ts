@@ -127,6 +127,27 @@ export const DEFAULT_FORGE: ForgeConfig = { work: 45, rest: 'plan', grace: 20, c
 
 /* ---------- Perfil e medidas ---------- */
 
+/** Lesão, dor ou limitação informada pelo usuário (onboarding completo / Perfil) */
+export interface Injury {
+  region: string
+  kind: string // Lesão, Dor, Cirurgia, Limitação
+  status: 'atual' | 'recuperado'
+  pain?: number // 0 a 10
+  triggers?: string[] // movimentos que pioram
+  note?: string
+}
+export interface Health {
+  injuries: Injury[]
+  parq: string[] // perguntas de prontidão respondidas com "sim"
+  secondaryGoals?: string[]
+  targetDate?: string // AAAA-MM-DD
+  motivation?: string
+  sports?: string
+  avoid?: string // exercícios que não quer fazer
+  likes?: string // exercícios que gosta
+  completedAt?: number
+}
+
 export interface Profile {
   name: string
   sex: '' | 'Masculino' | 'Feminino' | 'Prefiro não informar'
@@ -149,6 +170,7 @@ export interface Profile {
   gymName?: string
   gymTourAt?: number
   onboardedAt?: number
+  health?: Health
   updatedAt: number
 }
 

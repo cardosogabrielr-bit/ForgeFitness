@@ -7,6 +7,7 @@ import {
   type BodyLog, type Profile as P,
 } from '../db'
 import { Choice, TrainingFields } from '../components/fields'
+import { Drawer, emptyHealth, GoalsDetailEditor, InjuriesEditor, ParqEditor } from '../components/health'
 import { BUILD_ID } from '../pwa-update'
 import { AccountCard } from '../components/account'
 import { GymMachinesPicker } from '../components/machines'
@@ -44,6 +45,8 @@ function ProfileInner({ initial }: { initial: P }) {
   const fileRef = useRef<HTMLInputElement>(null)
 
   const set = <K extends keyof P>(k: K, v: P[K]) => { setP((x) => ({ ...x, [k]: v })); saveProfile({ [k]: v } as Partial<P>) }
+
+  const health = p.health ?? emptyHealth()
 
   const withWeight = logs.filter((l) => l.weight)
   const last = withWeight[withWeight.length - 1]
@@ -88,7 +91,7 @@ function ProfileInner({ initial }: { initial: P }) {
       <AccountCard />
 
       {/* Corpo */}
-      <div className="section-title">Corpo</div>
+      <Drawer title="⚖️ Corpo e medidas" sub="Peso, IMC, meta e medidas" open>
       <div className="grid-stats">
         <div className="stat"><div className="v">{last?.weight ? `${last.weight} kg` : '—'}</div><div className="l">Peso atual</div></div>
         <div className="stat">
@@ -136,29 +139,44 @@ function ProfileInner({ initial }: { initial: P }) {
         </div>
       </div>
 
+      </Drawer>
+
       {/* Dados pessoais */}
-      <div className="section-title">Dados pessoais</div>
-      <div className="card stack">
+      <Drawer title="👤 Dados pessoais" sub="Nome, sexo, nascimento e altura">
+      <div className="stack">
         <label className="field">Nome
           <input className="input" defaultValue={p.name} onBlur={(e) => set('name', e.target.value.trim())} />
         </label>
         <div className="field">Sexo<Choice options={SEXES} value={p.sex as typeof SEXES[number]} onChange={(v) => set('sex', v)} /></div>
-        <div className="grid-3">
+        <div className="grid-2">
           <label className="field">Nascimento
             <input className="input" type="date" defaultValue={p.birthDate} onChange={(e) => set('birthDate', e.target.value || undefined)} />
           </label>
           <label className="field">Altura (cm)
             <input className="input" type="number" inputMode="numeric" defaultValue={p.heightCm} onBlur={(e) => set('heightCm', num(e.target.value))} />
           </label>
-          <label className="field">Meta de peso (kg)
-            <input className="input" type="number" inputMode="decimal" step="0.1" defaultValue={p.weightGoal} onBlur={(e) => set('weightGoal', num(e.target.value))} />
-          </label>
         </div>
       </div>
 
+      </Drawer>
+
+      {/* Objetivos */}
+      <Drawer title="🎯 Objetivos" sub="Metas, prazo, motivação e preferências">
+        <GoalsDetailEditor h={health} set={(patch) => set('health', { ...health, ...patch })}
+          weightGoal={p.weightGoal} setWeightGoal={(v) => set('weightGoal', v)} focus={p.focus} setFocus={(v) => set('focus', v)} />
+      </Drawer>
+
+      {/* Saúde */}
+      <Drawer title="🩹 Saúde, lesões e dores" sub={health.injuries.length ? `${health.injuries.length} região(ões) informada(s)` : 'Ajuda a IA a montar treinos seguros'}>
+        <InjuriesEditor value={health.injuries} onChange={(v) => set('health', { ...health, injuries: v })} />
+        <h3 style={{ margin: '8px 0 0' }}>Prontidão para o exercício</h3>
+        <ParqEditor value={health.parq} onChange={(v) => set('health', { ...health, parq: v })} />
+        <p className="small muted" style={{ margin: 0 }}>Estas informações ficam no seu aparelho (e na sua conta, se sincronizar) e só orientam a IA. Não substituem avaliação médica.</p>
+      </Drawer>
+
       {/* Treino */}
-      <div className="section-title">Preferências de treino</div>
-      <div className="card stack">
+      <Drawer title="🏋️ Treino e academia" sub="Rotina, local, equipamentos e máquinas">
+      <div className="stack">
         <TrainingFields p={p} set={set} />
         <div className="row wrap">
           <button className="btn primary" onClick={() => nav('/academia/passeio')}>🚶 {p.gymTourAt ? 'Refazer o passeio pela academia' : 'Fazer o passeio pela academia'}</button>
@@ -168,12 +186,11 @@ function ProfileInner({ initial }: { initial: P }) {
         <p className="small muted" style={{ margin: 0 }}>Essas informações orientam a IA e definem sua meta semanal na aba Evolução.</p>
       </div>
 
-      {/* IA */}
-      <div className="section-title">Inteligência artificial</div>
+      </Drawer>
 
       {/* Dados */}
-      <div className="section-title">Seus dados</div>
-      <div className="card stack">
+      <Drawer title="💾 Seus dados" sub="Backup, privacidade e boas-vindas">
+      <div className="stack">
         <p className="small muted" style={{ margin: 0 }}>
           Os dados ficam salvos neste aparelho e, se você entrou na conta, também na nuvem. O backup é uma cópia extra em arquivo.
         </p>
@@ -190,6 +207,7 @@ function ProfileInner({ initial }: { initial: P }) {
         )}
         <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && doImport(e.target.files[0])} />
       </div>
+      </Drawer>
 
       {machines && <GymMachinesPicker onClose={() => setMachines(false)} />}
       {logging && <LogForm log={logging === 'new' ? null : logging} last={last} onClose={() => setLogging(null)} />}

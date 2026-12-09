@@ -413,3 +413,13 @@ img.avatar { object-fit: cover; }
   background: color-mix(in srgb, var(--accent) 14%, var(--card)); border: 1px solid var(--accent); }
 .moved a:not(.btn) { color: var(--accent); }
 .moved .row { justify-content: flex-end; }
+
+/* Gavetas do Perfil */
+details.drawer { background: var(--card); border: 1px solid var(--line); border-radius: 16px; margin-top: 12px; }
+details.drawer > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 16px; cursor: pointer; }
+details.drawer > summary::-webkit-details-marker { display: none; }
+.drawer-title { font-weight: 800; font-size: 1.02rem; }
+.drawer-chev { font-size: 1.6rem; line-height: 1; color: var(--muted); transition: transform .2s; }
+details.drawer[open] .drawer-chev { transform: rotate(90deg); color: var(--accent); }
+.drawer-body { padding: 0 16px 16px; }
+.drawer-body > .card { background: var(--card-2); }
