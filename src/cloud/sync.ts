@@ -13,7 +13,7 @@ import type { User } from 'firebase/auth'
 import type { Unsubscribe } from 'firebase/firestore'
 import type { Transaction } from 'dexie'
 import { db } from '../db'
-import { cloudConfigured } from './config'
+import { APP_URL, HOSTED, cloudConfigured } from './config'
 import { firebaseApp } from './app'
 import { track } from './analytics'
 
@@ -212,6 +212,7 @@ export async function initCloud() {
   started = true
   installHooks()
   const { auth, authInst } = await firebase()
+  finishRedirect(auth, authInst)
   auth.onAuthStateChanged(authInst, (u: User | null) => {
     if (!u) { stopListening(); remoteIndex.clear(); setState({ status: 'signed-out', user: null }); return }
     setState({ user: { uid: u.uid, email: u.email, name: u.displayName, photo: u.photoURL, verified: u.emailVerified } })
@@ -223,13 +224,55 @@ export async function initCloud() {
 
 /* ---------- Ações de conta ---------- */
 
+/** Celular, app instalado na tela inicial ou navegador embutido: popup é instável → redirect */
+function preferRedirect() {
+  const ua = navigator.userAgent
+  const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+  return standalone || /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua))
+}
+
 export async function signInGoogle() {
+  // No endereço antigo (GitHub Pages) o Google não funciona no celular: leva para o novo endereço
+  if (!HOSTED && location.hostname.endsWith('github.io') && preferRedirect()) {
+    location.href = APP_URL + '#/perfil'
+    return
+  }
   const { auth, authInst } = await firebase()
   const provider = new auth.GoogleAuthProvider()
   provider.setCustomParameters({ prompt: 'select_account' })
-  const cred = await auth.signInWithPopup(authInst, provider)
-  const isNew = auth.getAdditionalUserInfo(cred)?.isNewUser
-  track(isNew ? 'sign_up' : 'login', { method: 'google' })
+  if (HOSTED && preferRedirect()) {
+    sessionStorage.setItem('forge-google-redirect', '1')
+    await auth.signInWithRedirect(authInst, provider) // volta para o app; o resultado é lido em initCloud
+    return
+  }
+  try {
+    const cred = await auth.signInWithPopup(authInst, provider)
+    const isNew = auth.getAdditionalUserInfo(cred)?.isNewUser
+    track(isNew ? 'sign_up' : 'login', { method: 'google' })
+  } catch (e) {
+    const code = (e as { code?: string })?.code
+    if (HOSTED && (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment')) {
+      sessionStorage.setItem('forge-google-redirect', '1')
+      await auth.signInWithRedirect(authInst, provider)
+      return
+    }
+    throw e
+  }
+}
+
+/** Conclui o login com Google que voltou por redirect */
+async function finishRedirect(auth: typeof import('firebase/auth'), authInst: import('firebase/auth').Auth) {
+  try {
+    const cred = await auth.getRedirectResult(authInst)
+    if (cred) {
+      const isNew = auth.getAdditionalUserInfo(cred)?.isNewUser
+      track(isNew ? 'sign_up' : 'login', { method: 'google' })
+    }
+  } catch (e) {
+    if (sessionStorage.getItem('forge-google-redirect')) onError(e)
+  } finally {
+    sessionStorage.removeItem('forge-google-redirect')
+  }
 }
 export async function signInEmail(email: string, password: string) {
   const { auth, authInst } = await firebase()
@@ -271,6 +314,7 @@ export function authMessage(e: unknown): string {
   const code = (e as { code?: string })?.code ?? ''
   const map: Record<string, string> = {
     'auth/invalid-email': 'E-mail inválido.',
+    'auth/web-storage-unsupported': 'O navegador está bloqueando o armazenamento. Desative a navegação privada e tente de novo.',
     'auth/missing-password': 'Digite a senha.',
     'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
     'auth/email-already-in-use': 'Já existe uma conta com esse e-mail. Tente entrar.',
@@ -282,7 +326,7 @@ export function authMessage(e: unknown): string {
     'auth/popup-blocked': 'O navegador bloqueou a janela de login. Permita pop-ups para este site.',
     'auth/cancelled-popup-request': 'Login cancelado.',
     'auth/network-request-failed': 'Sem conexão com a internet.',
-    'auth/unauthorized-domain': 'Este endereço ainda não está autorizado no Firebase (Authentication → Settings → Authorized domains).',
+    'auth/unauthorized-domain': 'Este endereço não está autorizado para login com Google. Use forge-fitness-cdd01.web.app.',
     'auth/operation-not-allowed': 'Esse método de login não está ativado no Firebase.',
     'permission-denied': 'Sem permissão para acessar os dados na nuvem (confira as regras do Firestore).',
     unavailable: 'Serviço de sincronização indisponível no momento.',

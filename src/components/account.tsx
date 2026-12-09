@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { useState, useSyncExternalStore } from 'react'
 import { cloudConfigured } from '../cloud/config'
 import {
@@ -42,7 +43,7 @@ export function LoginPanel({ onDone }: { onDone?: () => void }) {
 
   return (
     <div className="stack" style={{ gap: 12 }}>
-      {mode !== 'esqueci' && (
+      {mode !== 'esqueci' && !Capacitor.isNativePlatform() && (
         <>
           <button className="btn block google-btn" disabled={busy} onClick={() => run(signInGoogle)}>
             <GoogleLogo /> Continuar com Google

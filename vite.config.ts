@@ -8,6 +8,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        // Páginas do Firebase (login com Google em /__/auth/) nunca podem cair no app offline
+        navigateFallbackDenylist: [/^\/__\//],
+      },
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'FORGE — Montador de Treinos',
