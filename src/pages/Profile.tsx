@@ -7,6 +7,7 @@ import {
   type BodyLog, type Profile as P,
 } from '../db'
 import { Choice, TrainingFields } from '../components/fields'
+import { BUILD_ID } from '../pwa-update'
 import { AccountCard } from '../components/account'
 import { GymMachinesPicker } from '../components/machines'
 import { useConsent } from '../components/ConsentBanner'
@@ -192,6 +193,7 @@ function ProfileInner({ initial }: { initial: P }) {
 
       {machines && <GymMachinesPicker onClose={() => setMachines(false)} />}
       {logging && <LogForm log={logging === 'new' ? null : logging} last={last} onClose={() => setLogging(null)} />}
+      <p className="small muted" style={{ textAlign: 'center', margin: '24px 0 8px' }}>FORGE · versão {BUILD_ID.slice(0, 7)}</p>
     </>
   )
 }

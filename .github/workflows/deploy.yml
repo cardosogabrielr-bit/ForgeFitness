@@ -28,6 +28,7 @@ jobs:
       - run: npm run importar
       - run: npm run build
         env:
+          VITE_BUILD_ID: ${{ github.sha }}
           # Defina em Settings → Secrets and variables → Actions → Variables
           VITE_ADSENSE_CLIENT: ${{ vars.ADSENSE_CLIENT }}
           VITE_ADSENSE_SLOT: ${{ vars.ADSENSE_SLOT }}

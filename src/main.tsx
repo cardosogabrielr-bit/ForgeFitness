@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { syncCatalog } from './db'
+import './pwa-update'
 
 syncCatalog().catch((e) => console.error('Falha ao sincronizar catálogo', e))
 // chaves de IA próprias não são mais usadas: apaga a que estiver guardada no aparelho

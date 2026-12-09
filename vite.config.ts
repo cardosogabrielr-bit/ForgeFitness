@@ -8,9 +8,14 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // registro feito em src/pwa-update.ts (com checagem de versão nova)
       workbox: {
         // Páginas do Firebase (login com Google em /__/auth/) nunca podem cair no app offline
         navigateFallbackDenylist: [/^\/__\//],
+        cleanupOutdatedCaches: true,
+        // versão nova assume na hora (sem esperar fechar todas as abas)
+        skipWaiting: true,
+        clientsClaim: true,
       },
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {

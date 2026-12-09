@@ -34,6 +34,8 @@ jobs:
       - run: npm ci
       - run: npm run importar
       - run: npm run build
+        env:
+          VITE_BUILD_ID: ${{ github.sha }}
       - run: npx cap sync android
       - uses: actions/setup-java@v4
         with:
