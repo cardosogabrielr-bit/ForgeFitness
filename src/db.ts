@@ -49,6 +49,8 @@ export const tierRank = (t?: string) => (t ? TIER_ORDER.indexOf(t) : 99)
 /** Ordena: exercícios com tier primeiro (S+ → F), depois por nome */
 export const byTierThenName = (a: Exercise, b: Exercise) => tierRank(a.tier) - tierRank(b.tier) || a.name.localeCompare(b.name, 'pt-BR')
 
+import type { CardioPlan } from './cardio'
+
 export interface WorkoutItem {
   uid: string
   exerciseId: string
@@ -57,6 +59,7 @@ export interface WorkoutItem {
   load?: number // kg sugerida
   rest: number // segundos
   notes?: string
+  cardio?: CardioPlan // exercícios de cardio: tempo × intensidade (no lugar de séries/reps)
 }
 
 export interface Workout {
@@ -89,7 +92,8 @@ export interface SessionEntry {
   targetReps: string
   rest: number
   notes?: string // observação da ficha (personal / IA)
-  sets: SetLog[]
+  cardio?: CardioPlan
+  sets: SetLog[] // no cardio: 1 registro (reps = minutos)
 }
 
 export interface Session {
@@ -320,7 +324,8 @@ export async function startSession(plan: Plan, workout: Workout): Promise<string
       targetReps: item.reps,
       rest: item.rest,
       notes: item.notes,
-      sets: Array.from({ length: item.sets }, (_, i) => ({
+      cardio: item.cardio,
+      sets: item.cardio ? [{ reps: item.cardio.totalMin, load: null, done: false }] : Array.from({ length: item.sets }, (_, i) => ({
         reps: last?.[i]?.reps ?? last?.[last.length - 1]?.reps ?? (Number.isNaN(firstRep) ? null : firstRep),
         load: last?.[i]?.load ?? last?.[last.length - 1]?.load ?? item.load ?? null,
         done: false,

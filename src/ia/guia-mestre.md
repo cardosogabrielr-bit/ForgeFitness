@@ -87,6 +87,12 @@ Na **prioridade muscular**, aumente de 20% a 30% o volume do grupo priorizado e 
 - Nunca afirme que um exercício "cura" ou "trata" algo.
 - Iniciantes: priorize máquinas e técnica antes de carga.
 
+### Cardio (grupo Cardio: esteira, bike, elíptico, escada, remo…)
+- Use o campo `cardio` (tempo × intensidade) em vez de séries/reps: `sets: 1`, `reps: "N min"`, `rest: 0`.
+- **Intervalado (HIIT):** `workSec`/`recSec` (ex.: 60/90) com `workIntensity`/`recIntensity` concretos para a máquina (ex.: "8 km/h · correndo" / "5 km/h · andando"; bike: "nível 12 · 90 rpm"). Iniciantes: recuperação ≥ estímulo.
+- **Contínuo:** `intensity` com velocidade/inclinação/nível e esforço (ex.: "6 km/h · inclinação 8% · esforço 6/10").
+- Inclua `warmupMin` (3–5) e `cooldownMin` (2–5). `totalMin` é a duração total.
+
 ### Lesões, dores e saúde (quando informadas)
 - **Dor atual ≥ 4/10 ou lesão atual:** não use exercícios que carreguem os movimentos que pioram ("piora ao…") na região; prefira máquinas e cabos com amplitude controlada, unilaterais leves ou isometria. Explique a escolha nas `notes` do item.
 - **Dor atual 1–3/10:** pode treinar a região com carga moderada, sem ir à falha e com cadência controlada; sugira parar se a dor passar de 3/10.

@@ -1,3 +1,4 @@
+import { CardioCard } from '../components/cardio'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { db, doneSets, lastSetsFor, sessionVolume, uid, type Session, type SetLog } from '../db'
@@ -154,7 +155,8 @@ export default function SessionPage() {
                   {ex.catalog && ex.notes && <p className="small" style={{ marginBottom: 0 }}>📝 {ex.notes}</p>}
                 </details>
               )}
-              <div className="set-head" style={{ marginBottom: 6 }}><span>#</span><span>kg</span><span>reps</span><span>✓</span></div>
+              {e.cardio && <div style={{ marginBottom: 10 }}><CardioCard c={e.cardio} /></div>}
+              <div className="set-head" style={{ marginBottom: 6 }}><span>#</span><span>{e.cardio ? '—' : 'kg'}</span><span>{e.cardio ? 'min' : 'reps'}</span><span>✓</span></div>
               <div className="stack" style={{ gap: 8 }}>
                 {e.sets.map((set, si) => (
                   <div key={si} className={'set-row' + (set.done ? ' done' : '')}>

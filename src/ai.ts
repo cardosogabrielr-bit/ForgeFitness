@@ -1,5 +1,6 @@
 import { db, uid, type Plan, type WorkoutItem } from './db'
 import { buildContext, GUIA_MESTRE } from './ia/contexto'
+import { cleanCardio, type CardioPlan } from './cardio'
 
 /*
  * IA do FORGE: toda ficha é gerada no servidor (Claude Haiku 5.5, chave no Secret Manager).
@@ -12,7 +13,7 @@ import { buildContext, GUIA_MESTRE } from './ia/contexto'
 export interface AiPlan {
   name: string
   notes?: string
-  workouts: { name: string; items: { exerciseId: string; sets: number; reps: string; rest: number; notes?: string }[] }[]
+  workouts: { name: string; items: { exerciseId: string; sets: number; reps: string; rest: number; notes?: string; cardio?: CardioPlan }[] }[]
 }
 
 export async function buildPrompt(extra: string) {
@@ -46,13 +47,17 @@ function sanitize(raw: unknown, valid: Set<string>): GenerateResult {
         const ok = valid.has(String(it?.exerciseId))
         if (!ok) dropped.push(String(it?.exerciseId))
         return ok
-      }).map((it) => ({
-        exerciseId: String(it.exerciseId),
-        sets: clamp(it.sets, 1, 10, 3),
-        reps: String(it.reps ?? '10').slice(0, 12),
-        rest: clamp(it.rest, 0, 600, 90),
-        notes: it.notes ? String(it.notes).slice(0, 200) : undefined,
-      })),
+      }).map((it) => {
+        const cardio = cleanCardio(it.cardio)
+        return {
+          exerciseId: String(it.exerciseId),
+          sets: cardio ? 1 : clamp(it.sets, 1, 10, 3),
+          reps: cardio ? `${cardio.totalMin} min` : String(it.reps ?? '10').slice(0, 12),
+          rest: cardio ? 0 : clamp(it.rest, 0, 600, 90),
+          notes: it.notes ? String(it.notes).slice(0, 200) : undefined,
+          cardio,
+        }
+      }),
     }))
     .filter((w) => w.items.length)
   if (!workouts.length) throw new AiError('A IA não devolveu nenhum exercício do catálogo. Tente gerar de novo.')
@@ -62,6 +67,15 @@ function sanitize(raw: unknown, valid: Set<string>): GenerateResult {
 export async function savePlan(p: AiPlan, makeActive: boolean): Promise<string> {
   const now = Date.now()
   if (makeActive) await db.plans.toCollection().modify((x) => { x.active = false })
+  // Cardio sem bloco de tempo vindo da IA: cria um contínuo com a duração pedida
+  const cardioIds = new Set((await db.exercises.where('muscle').equals('Cardio').primaryKeys()) as string[])
+  for (const w of p.workouts) for (const it of w.items) {
+    if (cardioIds.has(it.exerciseId) && !it.cardio) {
+      const min = parseInt(it.reps, 10)
+      it.cardio = { mode: 'continuo', totalMin: Number.isFinite(min) && min >= 5 ? min : 20, warmupMin: 3, cooldownMin: 2, intensity: 'moderado · esforço 6/10' }
+      it.sets = 1; it.reps = `${it.cardio.totalMin} min`; it.rest = 0
+    }
+  }
   const plan: Plan = {
     id: uid(), name: p.name, notes: p.notes, active: makeActive, createdAt: now, updatedAt: now,
     workouts: p.workouts.map((w) => ({

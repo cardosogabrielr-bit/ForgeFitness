@@ -423,3 +423,20 @@ details.drawer > summary::-webkit-details-marker { display: none; }
 details.drawer[open] .drawer-chev { transform: rotate(90deg); color: var(--accent); }
 .drawer-body { padding: 0 16px 16px; }
 .drawer-body > .card { background: var(--card-2); }
+
+/* Cardio: tempo × intensidade */
+.cardio-card { background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.cardio-total { font-weight: 800; font-size: 1.15rem; flex: 1; }
+.cardio-timeline { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; }
+.cardio-timeline > div { min-width: 2px; }
+.cardio-rows { display: flex; flex-direction: column; gap: 6px; }
+.cardio-row { display: grid; grid-template-columns: 10px 1fr auto; grid-template-areas: "dot name time" ". what what"; column-gap: 8px; align-items: center; }
+.cardio-row .dot { grid-area: dot; width: 10px; height: 10px; border-radius: 50%; }
+.cardio-row .name { grid-area: name; font-weight: 700; }
+.cardio-row .time { grid-area: time; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cardio-row .what { grid-area: what; color: var(--muted); font-size: .85rem; }
+.cardio-cycles { font-size: .85rem; font-weight: 700; color: var(--accent); }
+.cardio-live { border: 2px solid; border-radius: 16px; padding: 14px; text-align: center; display: flex; flex-direction: column; gap: 8px; }
+.cardio-clock { font-size: clamp(3rem, 16vw, 4.6rem); font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+.cardio-int { font-size: 1.15rem; font-weight: 700; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

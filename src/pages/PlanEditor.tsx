@@ -1,3 +1,5 @@
+import { defaultCardio } from '../cardio'
+import { CardioEditor } from '../components/cardio'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { db, uid, type Plan, type Workout, type WorkoutItem } from '../db'
@@ -126,6 +128,9 @@ export default function PlanEditor() {
                   <button className="btn icon sm ghost" onClick={() => move(i, 1)} disabled={i === workout.items.length - 1} aria-label="Descer"><Icon.down /></button>
                   <button className="btn icon sm ghost danger" onClick={() => updateWorkout((w) => { w.items.splice(i, 1) })} aria-label="Remover"><Icon.trash /></button>
                 </div>
+                {ex?.muscle === 'Cardio' ? (
+                  <CardioEditor c={it.cardio ?? defaultCardio()} onChange={(c) => updateItem(i, { cardio: c, sets: 1, reps: `${c.totalMin} min`, rest: 0 })} />
+                ) : (
                 <div className="item-grid">
                   <label className="field">Séries
                     <input className="input" type="number" inputMode="numeric" min={1} max={20} value={it.sets}
@@ -143,6 +148,7 @@ export default function PlanEditor() {
                       onChange={(e) => updateItem(i, { rest: Math.max(0, +e.target.value || 0) })} />
                   </label>
                 </div>
+                )}
                 <input className="input small" style={{ marginTop: 8, minHeight: 36 }} placeholder="Observação do personal / IA (técnica, cadência, drop-set…)"
                   value={it.notes ?? ''} onChange={(e) => updateItem(i, { notes: e.target.value || undefined })} />
               </div>
@@ -157,7 +163,9 @@ export default function PlanEditor() {
         <ExercisePicker
           onClose={() => setPicking(false)}
           onPick={(ids) => {
-            updateWorkout((w) => { ids.forEach((exerciseId) => w.items.push({ uid: uid(), exerciseId, sets: 3, reps: '10', rest: 90 })) })
+            updateWorkout((w) => { ids.forEach((exerciseId) => w.items.push(exMap.get(exerciseId)?.muscle === 'Cardio'
+              ? { uid: uid(), exerciseId, sets: 1, reps: '30 min', rest: 0, cardio: defaultCardio() }
+              : { uid: uid(), exerciseId, sets: 3, reps: '10', rest: 90 })) })
             setPicking(false)
           }}
         />

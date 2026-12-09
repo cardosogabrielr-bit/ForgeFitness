@@ -4,6 +4,8 @@ import { db, doneSets, lastSetsFor, loadSuggestion, sessionVolume, type Session,
 import { ExerciseInfo, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap } from '../ui'
 import { keepAwake, sfx, unlockAudio, vibrate } from '../forge/sound'
 import { SwapModal } from '../components/SwapModal'
+import { CardioRunner } from '../components/cardio'
+import { cardioSummary } from '../cardio'
 import { track } from '../cloud/analytics'
 
 /* Treino guiado: um exercício por vez, sem a pressão de foco do modo FORGE. */
@@ -107,6 +109,13 @@ export default function GuidedRun() {
     setRest({ end: Date.now() + entry.rest * 1000, total: entry.rest, then: next }); lastTick.current = -1
   }
 
+  const finishCardio = (minutes: number) => {
+    edit((x) => { x.entries[cur].sets = [{ reps: minutes, load: null, done: true }] })
+    sfx.ok(); vibrate(80)
+    const next = sRef.current!.entries.findIndex((e, i) => i !== cur && e.sets.some((x) => !x.done))
+    if (next >= 0) go(next)
+  }
+
   const undo = (si: number) => edit((x) => { x.entries[cur].sets[si].done = !x.entries[cur].sets[si].done })
   const applySuggestion = () => {
     if (!suggestion) return
@@ -152,7 +161,7 @@ export default function GuidedRun() {
             <div className="small muted" style={{ fontWeight: 700 }}>EXERCÍCIO {cur + 1} DE {s.entries.length}</div>
             <h1 style={{ fontSize: '1.5rem' }}>{ex?.name ?? 'Exercício removido'}</h1>
             <div className="small muted">
-              {entry.sets.length} séries · meta {entry.targetReps} reps · descanso {entry.rest}s{lastStr ? ` · última: ${lastStr}` : ''}
+              {entry.cardio ? `Cardio · ${cardioSummary(entry.cardio)}` : `${entry.sets.length} séries · meta ${entry.targetReps} reps · descanso ${entry.rest}s${lastStr ? ` · última: ${lastStr}` : ''}`}
             </div>
           </div>
           <TierBadge tier={ex?.tier} />
@@ -161,6 +170,9 @@ export default function GuidedRun() {
           <button className="btn sm swap-btn" onClick={() => setSwapping(true)}>🔄 Máquina ocupada? Trocar</button>
         )}
 
+        {entry.cardio ? (
+          <CardioRunner c={entry.cardio} done={entry.sets[0]?.done ?? false} onFinish={finishCardio} />
+        ) : (<>
         {/* Descanso ou série atual */}
         {rest ? (
           <div className="forge-center" style={{ padding: '14px 0 4px' }}>
@@ -241,6 +253,7 @@ export default function GuidedRun() {
             <button className="btn sm ghost" onClick={() => edit((x) => { x.entries[cur].sets.pop() })}>− Série</button>
           )}
         </div>
+        </>)}
       </div>
 
       {/* Observações */}
