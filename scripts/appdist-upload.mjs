@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 
 const PROJECT = '397040987125'
 const APP_ID = process.env.APPDIST_APP_ID || '1:397040987125:android:5994dbad0d961137024ebc'
-const TESTERS = (process.env.APPDIST_TESTERS || 'cardosogabrielr@gmail.com').split(',').map((s) => s.trim())
+const TESTERS = (process.env.APPDIST_TESTERS || 'cardosogabrielr@gmail.com,jonathanjairf@gmail.com').split(',').map((s) => s.trim())
 const TOKEN = process.env.ACCESS_TOKEN
 const file = process.argv[2]
 const H = { Authorization: `Bearer ${TOKEN}`, 'x-goog-user-project': 'forge-fitness-cdd01' }
