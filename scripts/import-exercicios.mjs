@@ -1,5 +1,5 @@
 // Converte a planilha do banco de exercícios (exportada como CSV) em src/data/catalogo.json.
-// Uso: baixe as abas "Exercicios" e "Videos_Fontes" como CSV para data/exercicios.csv e data/videos.csv
+// Uso: baixe as abas "Exercicios", "Videos_Fontes" e "Insights_FAQ" como CSV para data/exercicios.csv e data/videos.csv
 //      e rode:  npm run importar
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -25,7 +25,18 @@ function parseCSV(text) {
   return body.map((r) => Object.fromEntries(head.map((h, i) => [h.trim(), (r[i] ?? '').trim()])))
 }
 
-const MUSCLES = ['Peito', 'Costas', 'Ombros', 'Bíceps', 'Tríceps', 'Antebraço', 'Quadríceps', 'Posterior', 'Glúteos', 'Panturrilha', 'Abdômen', 'Cardio']
+const MUSCLES = ['Peito', 'Costas', 'Ombros', 'Bíceps', 'Tríceps', 'Antebraço', 'Quadríceps', 'Posterior', 'Glúteos', 'Panturrilha', 'Abdômen', 'Cardio', 'Mobilidade']
+// A planilha usa nomes livres ("Peitoral", "Abdômen / Core", "Mobilidade / Ombros"…): o grupo principal é o 1º termo
+const MUSCLE_ALIAS = {
+  peitoral: 'Peito', peito: 'Peito', 'antebraços': 'Antebraço', 'antebraço': 'Antebraço',
+  'posteriores de coxa': 'Posterior', posteriores: 'Posterior', posterior: 'Posterior',
+  panturrilhas: 'Panturrilha', panturrilha: 'Panturrilha', core: 'Abdômen', 'abdômen': 'Abdômen', abdominal: 'Abdômen',
+  mobilidade: 'Mobilidade', flexibilidade: 'Mobilidade', alongamento: 'Mobilidade',
+}
+function muscleOf(txt) {
+  const first = txt.split('/')[0].trim()
+  return MUSCLE_ALIAS[first.toLowerCase()] ?? (MUSCLES.includes(first) ? first : null)
+}
 const TIERS = ['S+', 'S', 'A', 'B', 'C', 'D', 'F']
 
 // Equipamento principal (para os filtros do app), a partir do texto livre da planilha
@@ -61,8 +72,10 @@ const problems = []
 
 const catalog = rows.map((r) => {
   const id = r.ID_Exercicio
-  const tier = r.Tier.replace(/\s*tier\s*/i, '').trim().toUpperCase()
-  if (!MUSCLES.includes(r.Grupo_Muscular)) problems.push(`${id}: grupo muscular "${r.Grupo_Muscular}" não existe no app`)
+  // "A Tier" → A; "Não Ranqueado (Rotina)" → sem tier
+  const tier = /n[ãa]o ranqueado/i.test(r.Tier) ? '' : r.Tier.replace(/\s*tier\s*/i, '').trim().toUpperCase()
+  const muscle = muscleOf(r.Grupo_Muscular)
+  if (!muscle) problems.push(`${id}: grupo muscular "${r.Grupo_Muscular}" não existe no app`)
   if (tier && !TIERS.includes(tier)) problems.push(`${id}: tier "${r.Tier}" inválido`)
   const v = videos[r.ID_Video]
   if (r.ID_Video && !v) problems.push(`${id}: vídeo ${r.ID_Video} não está na aba Videos_Fontes`)
@@ -77,7 +90,8 @@ const catalog = rows.map((r) => {
     id,
     name: r.Nome_PT,
     nameEn: r.Nome_EN || undefined,
-    muscle: r.Grupo_Muscular,
+    muscle: muscle ?? 'Abdômen',
+    muscleDetail: r.Grupo_Muscular.includes('/') ? r.Grupo_Muscular : undefined,
     equipment: mainEquipment(r.Equipamento),
     equipmentDetail: r.Equipamento || undefined,
     focus: r.Regiao_Foco || undefined,
@@ -95,8 +109,10 @@ const catalog = rows.map((r) => {
 const ids = new Set()
 for (const c of catalog) { if (ids.has(c.id)) problems.push(`${c.id}: ID repetido`); ids.add(c.id) }
 
-const covered = [...new Set(catalog.map((c) => c.muscle))]
+// Grupos que a planilha cobre de verdade (≥ 10 exercícios): lá os exercícios básicos do app são escondidos
+const perMuscle = catalog.reduce((m, c) => ((m[c.muscle] = (m[c.muscle] ?? 0) + 1), m), {})
+const covered = Object.keys(perMuscle).filter((m) => perMuscle[m] >= 10)
 const version = createHash('sha1').update(JSON.stringify(catalog)).digest('hex').slice(0, 12)
 writeFileSync('src/data/catalogo.json', JSON.stringify({ version, covered, exercises: catalog }, null, 1) + '\n')
-console.log(`✓ ${catalog.length} exercícios importados (${covered.join(', ')})`)
+console.log(`✓ ${catalog.length} exercícios importados; grupos cobertos: ${covered.join(', ')}`)
 if (problems.length) { console.warn('⚠ Problemas encontrados:\n  ' + problems.join('\n  ')); process.exitCode = 1 }

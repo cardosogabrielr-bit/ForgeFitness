@@ -6,11 +6,11 @@ import catalogo from './data/catalogo.json'
 
 export type Muscle =
   | 'Peito' | 'Costas' | 'Ombros' | 'Bíceps' | 'Tríceps' | 'Antebraço'
-  | 'Quadríceps' | 'Posterior' | 'Glúteos' | 'Panturrilha' | 'Abdômen' | 'Cardio'
+  | 'Quadríceps' | 'Posterior' | 'Glúteos' | 'Panturrilha' | 'Abdômen' | 'Cardio' | 'Mobilidade'
 
 export const MUSCLES: Muscle[] = [
   'Peito', 'Costas', 'Ombros', 'Bíceps', 'Tríceps', 'Antebraço',
-  'Quadríceps', 'Posterior', 'Glúteos', 'Panturrilha', 'Abdômen', 'Cardio',
+  'Quadríceps', 'Posterior', 'Glúteos', 'Panturrilha', 'Abdômen', 'Cardio', 'Mobilidade',
 ]
 
 export const EQUIPMENTS = [
@@ -252,7 +252,10 @@ export async function syncCatalog() {
       })),
     )
     const used = new Set((await db.plans.toArray()).flatMap((p) => p.workouts.flatMap((w) => w.items.map((i) => i.exerciseId))))
-    const toHide = [...existing.values()].filter((e) => !e.custom && !e.catalog && covered.has(e.muscle) && !used.has(e.id))
+    const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+    const catalogNames = new Set(catalogo.exercises.map((c) => norm(c.name)))
+    // Esconde os básicos de grupos bem cobertos pela planilha, e os de nome igual a um da planilha
+    const toHide = [...existing.values()].filter((e) => !e.custom && !e.catalog && !used.has(e.id) && (covered.has(e.muscle) || catalogNames.has(norm(e.name))))
     await Promise.all(toHide.map((e) => db.exercises.update(e.id, { hidden: true })))
     await db.meta.put({ key: 'catalogVersion', value: catalogo.version })
   })
