@@ -5,6 +5,7 @@ import { fmtDate, fmtDuration, fmtKg, Icon, useExerciseMap } from '../ui'
 import { createPlan } from './Plans'
 import { useGame, useProfile } from '../hooks'
 import { track } from '../cloud/analytics'
+import { FreeAiInvite } from '../components/FreeAi'
 
 export default function Home() {
   const nav = useNavigate()
@@ -71,6 +72,7 @@ export default function Home() {
         </div>
       )}
 
+      <FreeAiInvite />
       {open && (
         <div className="card click" style={{ borderColor: 'var(--accent)', marginBottom: 16 }} onClick={() => nav(open.forge ? `/forge/sessao/${open.id}` : `/treino/${open.id}`)}>
           <div className="row">

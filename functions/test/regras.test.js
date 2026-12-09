@@ -16,6 +16,13 @@ test('ciclo: 5 vídeos para a 1ª ficha, 2 para nova versão, reinicia em 15 dia
   assert.deepEqual([c.videos, c.fichas, c.novo], [0, 0, true])
 })
 
+test('1ª ficha grátis', () => {
+  const c = cicloAtual(undefined, 1)
+  const r = resumo(c, false)
+  assert.equal(r.podeGerar, true); assert.equal(r.custo, 0); assert.equal(r.gratis, true)
+  assert.equal(resumo(c, true).custo, 5)
+})
+
 test('SSV: aceita assinatura válida e recusa adulterada', async () => {
   const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
   const pem = publicKey.export({ type: 'spki', format: 'pem' })

@@ -90,7 +90,7 @@ export async function savePlan(p: AiPlan, makeActive: boolean): Promise<string> 
 /* ---------- Plano grátis: ficha liberada por vídeos (servidor do FORGE, Claude Haiku) ---------- */
 
 export const FREE_API = 'https://southamerica-east1-forge-fitness-cdd01.cloudfunctions.net/forgeIa'
-export interface FreeStatus { videos: number; fichas: number; custo: number; faltam: number; podeGerar: boolean; limite: boolean; terminaEm: number | null; admin?: boolean }
+export interface FreeStatus { videos: number; fichas: number; custo: number; faltam: number; podeGerar: boolean; limite: boolean; terminaEm: number | null; admin?: boolean; gratis?: boolean }
 
 async function freeCall(path: string, init: RequestInit = {}) {
   const { idToken } = await import('./cloud/sync')

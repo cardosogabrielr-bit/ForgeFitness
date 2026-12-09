@@ -13,9 +13,12 @@ export function cicloAtual(s, agora) {
 
 export const custoProxima = (c) => (c.fichas === 0 ? VIDEOS_FICHA : VIDEOS_NOVA_VERSAO)
 
-export function resumo(c) {
+/** `gratisUsada`: a 1ª ficha da conta é grátis (sem vídeos) */
+export function resumo(c, gratisUsada = true) {
+  if (!gratisUsada) return { videos: c.videos, fichas: c.fichas, custo: 0, faltam: 0, podeGerar: true, limite: false, gratis: true, terminaEm: null }
   const custo = custoProxima(c)
   return {
+    gratis: false,
     videos: c.videos, fichas: c.fichas, custo,
     faltam: Math.max(0, custo - c.videos),
     podeGerar: c.videos >= custo && c.fichas < MAX_FICHAS_CICLO,

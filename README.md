@@ -168,7 +168,7 @@ O login é **opcional**: sem conta, o app funciona offline só no aparelho. Com 
 - Patentes: Ferro (1), Bronze (10), Prata (25), Ouro (40), Platina (55), Diamante (70), Lenda (85), Forjado (99). O XP continua somando depois do 99.
 
 ## Plano grátis: ficha com IA por vídeos (Android)
-- Sem chave própria, o app Android libera **1 ficha a cada 15 dias** depois de **5 vídeos premiados** (cada nova versão no mesmo ciclo: +2 vídeos; máx. 4 fichas por ciclo). O progresso fica salvo durante o ciclo.
+- **A 1ª ficha com IA é grátis** (sem vídeos). A partir dela começa um ciclo de 15 dias: a **próxima ficha** é liberada com **5 vídeos premiados** (sugestão: 1 a cada 3 dias; cada nova versão no mesmo ciclo: +2 vídeos; máx. 4 por ciclo). A Home do Android convida para o vídeo do dia nessa cadência.
 - A confirmação de cada vídeo vai **direto do Google para o servidor** (verificação SSV do AdMob, assinada), então não dá para burlar pelo app.
 - A ficha é gerada pelo **Claude Haiku 5.5** no servidor; a chave fica só no **Secret Manager** (`anthropic-api-key`). Se a IA falhar, os vídeos voltam.
 - Servidor: `functions/` (Cloud Functions 2ª geração, São Paulo): `admobSsv` e `forgeIa` (`/estado`, `/ficha`). Deploy automático em `.github/workflows/functions.yml` (sem chave, via Workload Identity). Configuração inicial: `scripts/gcp-functions-setup.sh`.

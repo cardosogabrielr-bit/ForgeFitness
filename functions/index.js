@@ -35,7 +35,7 @@ functions.http('admobSsv', async (req, res) => {
       const snap = await t.get(docIa(uid))
       const c = cicloAtual(snap.data(), Date.now())
       t.set(txRef, { uid, at: Date.now() })
-      t.set(docIa(uid), { inicio: c.inicio, videos: Math.min(c.videos + 1, MAX_VIDEOS_CICLO), fichas: c.fichas, atualizado: Date.now() })
+      t.set(docIa(uid), { inicio: c.inicio, videos: Math.min(c.videos + 1, MAX_VIDEOS_CICLO), fichas: c.fichas, atualizado: Date.now() }, { merge: true })
     })
     res.status(200).send('ok')
   } catch (e) {
@@ -62,12 +62,12 @@ functions.http('forgeIa', async (req, res) => {
     // contas liberadas (dono do app): geram sem vídeos
     admin = !!t.email && t.email_verified === true && ADMIN_EMAILS.includes(t.email.toLowerCase())
   } catch { return res.status(401).json({ erro: 'Entre na sua conta para usar a IA.' }) }
-  const estadoDe = (c) => (admin ? { ...resumo(c), admin: true, podeGerar: true, faltam: 0, custo: 0, limite: false } : resumo(c))
+  const estadoDe = (c, gratisUsada) => (admin ? { ...resumo(c), admin: true, podeGerar: true, faltam: 0, custo: 0, limite: false } : resumo(c, gratisUsada))
 
   const rota = req.path.replace(/\/+$/, '')
   if (req.method === 'GET' && rota.endsWith('/estado')) {
-    const c = cicloAtual((await docIa(uid).get()).data(), Date.now())
-    return res.json(estadoDe(c))
+    const d = (await docIa(uid).get()).data()
+    return res.json(estadoDe(cicloAtual(d, Date.now()), !!d?.gratisUsada))
   }
   if (req.method !== 'POST' || !rota.endsWith('/ficha')) return res.status(404).json({ erro: 'rota' })
 
@@ -76,14 +76,21 @@ functions.http('forgeIa', async (req, res) => {
     return res.status(400).json({ erro: 'Pedido inválido.' })
 
   // Reserva os vídeos antes de chamar a IA (devolve se falhar); contas liberadas não gastam vídeos
-  let custo = 0
+  let custo = 0, usouGratis = false
   if (!admin) try {
     custo = await fs.runTransaction(async (t) => {
-      const c = cicloAtual((await t.get(docIa(uid))).data(), Date.now())
+      const d = (await t.get(docIa(uid))).data()
+      const c = cicloAtual(d, Date.now())
+      if (!d?.gratisUsada) {
+        // 1ª ficha grátis: a partir dela começa o ciclo de 15 dias para a próxima (5 vídeos)
+        usouGratis = true
+        t.set(docIa(uid), { inicio: Date.now(), videos: 0, fichas: 0, gratisUsada: true, atualizado: Date.now() }, { merge: true })
+        return 0
+      }
       const k = custoProxima(c)
       if (c.fichas >= MAX_FICHAS_CICLO) throw Object.assign(new Error('limite'), { http: 429 })
       if (c.videos < k) throw Object.assign(new Error('videos'), { http: 402, faltam: k - c.videos })
-      t.set(docIa(uid), { inicio: c.inicio, videos: c.videos - k, fichas: c.fichas + 1, atualizado: Date.now() })
+      t.set(docIa(uid), { inicio: c.inicio, videos: c.videos - k, fichas: c.fichas + 1, atualizado: Date.now() }, { merge: true })
       return k
     })
   } catch (e) {
@@ -92,12 +99,12 @@ functions.http('forgeIa', async (req, res) => {
     throw e
   }
 
-  const devolver = () => !custo ? Promise.resolve() : docIa(uid).update({ videos: FieldValue.increment(custo), fichas: FieldValue.increment(-1) }).catch(() => undefined)
+  const devolver = () => usouGratis ? docIa(uid).update({ gratisUsada: false }).catch(() => undefined) : !custo ? Promise.resolve() : docIa(uid).update({ videos: FieldValue.increment(custo), fichas: FieldValue.increment(-1) }).catch(() => undefined)
   try {
     const r = await chamarClaude(system, user)
     await fs.collection('iaUso').add({ uid, admin, at: Date.now(), modelo: MODELO, in: r.usage?.input_tokens ?? 0, out: r.usage?.output_tokens ?? 0 })
-    const c = cicloAtual((await docIa(uid).get()).data(), Date.now())
-    res.json({ ficha: r.ficha, estado: estadoDe(c) })
+    const d = (await docIa(uid).get()).data()
+    res.json({ ficha: r.ficha, estado: estadoDe(cicloAtual(d, Date.now()), !!d?.gratisUsada) })
   } catch (e) {
     await devolver()
     console.error('IA erro', e)

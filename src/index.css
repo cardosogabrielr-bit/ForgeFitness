@@ -440,3 +440,7 @@ details.drawer[open] .drawer-chev { transform: rotate(90deg); color: var(--accen
 .cardio-clock { font-size: clamp(3rem, 16vw, 4.6rem); font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
 .cardio-int { font-size: 1.15rem; font-weight: 700; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Convite da IA grátis na Home */
+.card.invite { margin-bottom: 16px; display: flex; align-items: center; gap: 12px; width: 100%; border-color: var(--accent); cursor: pointer; color: inherit; font: inherit; }
+.invite-icon { font-size: 1.8rem; }
