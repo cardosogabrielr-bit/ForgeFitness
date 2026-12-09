@@ -76,21 +76,35 @@ export function scoreSessions(sessions: Session[]) {
 
 export const RANKS = [
   { from: 1, name: 'Ferro', color: '#8d95a6' },
-  { from: 5, name: 'Bronze', color: '#c98a5a' },
-  { from: 10, name: 'Prata', color: '#c7cfdb' },
-  { from: 15, name: 'Ouro', color: '#f5c542' },
-  { from: 20, name: 'Platina', color: '#5fd3c6' },
-  { from: 25, name: 'Diamante', color: '#7cb7ff' },
-  { from: 30, name: 'Lenda', color: '#ff6b2c' },
+  { from: 10, name: 'Bronze', color: '#c98a5a' },
+  { from: 25, name: 'Prata', color: '#c7cfdb' },
+  { from: 40, name: 'Ouro', color: '#f5c542' },
+  { from: 55, name: 'Platina', color: '#5fd3c6' },
+  { from: 70, name: 'Diamante', color: '#7cb7ff' },
+  { from: 85, name: 'Lenda', color: '#ff6b2c' },
+  { from: 99, name: 'Forjado', color: '#ff3d6e' },
 ]
-/** XP para sair do nível L para L+1 */
-export const xpToNext = (level: number) => 6000 + (level - 1) * 1500
+
+/* Curva de XP idêntica à do RuneScape (nível 1 a 99):
+ * XP(L) = ⌊ ¼ · Σ_{n=1}^{L−1} ⌊ n + 300 · 2^(n/7) ⌋ ⌋  → nível 2 = 83 XP, nível 92 = 6.517.253, nível 99 = 13.034.431 */
+export const MAX_LEVEL = 99
+export const XP_TABLE: number[] = (() => {
+  const t = [0, 0]
+  let sum = 0
+  for (let n = 1; n < MAX_LEVEL; n++) { sum += Math.floor(n + 300 * 2 ** (n / 7)); t[n + 1] = Math.floor(sum / 4) }
+  return t
+})()
+/** XP total necessário para chegar ao nível L */
+export const xpForLevel = (level: number) => XP_TABLE[Math.max(1, Math.min(MAX_LEVEL, level))]
+/** XP para sair do nível L para L+1 (0 no nível máximo) */
+export const xpToNext = (level: number) => (level >= MAX_LEVEL ? 0 : XP_TABLE[level + 1] - XP_TABLE[level])
 
 export function levelFrom(xp: number) {
-  let level = 1, rest = xp
-  while (rest >= xpToNext(level)) { rest -= xpToNext(level); level++ }
+  let level = 1
+  while (level < MAX_LEVEL && xp >= XP_TABLE[level + 1]) level++
   const rank = [...RANKS].reverse().find((r) => level >= r.from)!
-  return { level, into: rest, need: xpToNext(level), rank }
+  const max = level >= MAX_LEVEL
+  return { level, into: xp - XP_TABLE[level], need: xpToNext(level), max, total: xp, rank }
 }
 
 /* ---------- Semanas e sequência ---------- */

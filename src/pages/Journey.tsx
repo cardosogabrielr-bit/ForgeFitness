@@ -79,9 +79,9 @@ function JourneyTab() {
           </div>
         </div>
         <div className="progress-bar" style={{ marginTop: 14, height: 8 }}>
-          <div style={{ width: `${(level.into / level.need) * 100}%`, background: level.rank.color }} />
+          <div style={{ width: `${level.max ? 100 : (level.into / level.need) * 100}%`, background: level.rank.color }} />
         </div>
-        <div className="small muted" style={{ marginTop: 6 }}>{level.need - level.into} XP para o nível {level.level + 1}</div>
+        <div className="small muted" style={{ marginTop: 6 }}>{level.max ? `Nível máximo · ${level.total.toLocaleString('pt-BR')} XP` : `${(level.need - level.into).toLocaleString('pt-BR')} XP para o nível ${level.level + 1} · total ${level.total.toLocaleString('pt-BR')} XP`}</div>
       </div>
 
       {/* Semana */}

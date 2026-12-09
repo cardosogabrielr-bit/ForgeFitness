@@ -163,6 +163,10 @@ O login é **opcional**: sem conta, o app funciona offline só no aparelho. Com 
 - **Login:** Google e e-mail/senha ativos; domínio autorizado `cardosogabrielr-bit.github.io`.
 - **Firestore:** modo produção em `southamerica-east1` (São Paulo), com as regras de `firestore.rules` publicadas. Para mudar as regras, edite o arquivo e cole na aba **Regras** do console.
 
+## Níveis (1 a 99, curva do RuneScape)
+- XP total para o nível L: ⌊¼ · Σ_{n=1}^{L−1} ⌊n + 300·2^(n/7)⌋⌋ — nível 2 = 83 XP, 92 = 6.517.253 (metade do caminho), 99 = 13.034.431.
+- Patentes: Ferro (1), Bronze (10), Prata (25), Ouro (40), Platina (55), Diamante (70), Lenda (85), Forjado (99). O XP continua somando depois do 99.
+
 ## Plano grátis: ficha com IA por vídeos (Android)
 - Sem chave própria, o app Android libera **1 ficha a cada 15 dias** depois de **5 vídeos premiados** (cada nova versão no mesmo ciclo: +2 vídeos; máx. 4 fichas por ciclo). O progresso fica salvo durante o ciclo.
 - A confirmação de cada vídeo vai **direto do Google para o servidor** (verificação SSV do AdMob, assinada), então não dá para burlar pelo app.
