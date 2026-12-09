@@ -15,7 +15,7 @@ export default function Journey() {
     <>
       <div className="page-head">
         <div>
-          <h1>Evolução</h1>
+          <h1 className="tab-title">Evolução</h1>
           <div className="sub">Sua constância, conquistas e números</div>
         </div>
       </div>

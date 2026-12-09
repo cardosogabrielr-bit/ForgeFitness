@@ -25,7 +25,7 @@ export default function Plans() {
     <>
       <div className="page-head">
         <div>
-          <h1>Fichas</h1>
+          <h1 className="tab-title">Fichas</h1>
           <div className="sub">Monte seus treinos A, B, C…</div>
         </div>
         <div className="row">

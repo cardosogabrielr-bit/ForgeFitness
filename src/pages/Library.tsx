@@ -19,7 +19,7 @@ export default function Library() {
     <>
       <div className="page-head">
         <div>
-          <h1>Exercícios</h1>
+          <h1 className="tab-title">Exercícios</h1>
           <div className="sub">{visible} na biblioteca</div>
         </div>
         {tab === 'exercicios' && <button className="btn primary" onClick={() => setEditing('new')}><Icon.plus /> Novo</button>}

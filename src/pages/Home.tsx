@@ -43,7 +43,7 @@ export default function Home() {
     <>
       <div className="page-head">
         <div>
-          <h1>{greet}{profile?.name ? `, ${profile.name.split(' ')[0]}` : ''} 💪</h1>
+          <h1 className="tab-title">{greet}{profile?.name ? `, ${profile.name.split(' ')[0]}` : ''} 💪</h1>
           <div className="sub">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
         </div>
       </div>

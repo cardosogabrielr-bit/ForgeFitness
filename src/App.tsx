@@ -5,6 +5,7 @@ import { onboarding, useProfile } from './hooks'
 import { AdBanner } from './ads'
 import { ConsentBanner } from './components/ConsentBanner'
 import { MovedBanner } from './components/MovedBanner'
+import { TopBar } from './components/TopBar'
 import { track } from './cloud/analytics'
 import Home from './pages/Home'
 import Plans from './pages/Plans'
@@ -80,6 +81,7 @@ export default function App() {
           <MovedBanner />
           <Consent />
           <main className="main">
+            <TopBar />
             <Gate>
               <Routes>
                 <Route path="/" element={<Home />} />
