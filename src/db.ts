@@ -74,6 +74,8 @@ export interface Plan {
   notes?: string
   active: boolean
   workouts: Workout[]
+  /** Treino pulado: conta como "feito" para a rotação, sem registrar sessão */
+  skip?: { workoutId: string; at: number }
   createdAt: number
   updatedAt: number
 }

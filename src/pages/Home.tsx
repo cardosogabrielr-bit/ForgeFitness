@@ -22,7 +22,9 @@ export default function Home() {
   let nextIdx = 0
   if (plan) {
     const last = finished.find((s) => s.planId === plan.id)
-    const i = last ? plan.workouts.findIndex((w) => w.id === last.workoutId) : -1
+    // o mais recente entre o último treino feito e o último pulado define a rotação
+    const ref = plan.skip && (!last || plan.skip.at > (last.finishedAt ?? 0)) ? plan.skip.workoutId : last?.workoutId
+    const i = ref ? plan.workouts.findIndex((w) => w.id === ref) : -1
     const n = plan.workouts.length
     nextIdx = -1
     for (let k = 1; k <= n; k++) {
@@ -45,6 +47,12 @@ export default function Home() {
     ;[ws[i], ws[j]] = [ws[j], ws[i]]
     setPick(null)
     await db.plans.update(plan.id, { workouts: ws, updatedAt: Date.now() })
+  }
+  const skip = async (w: Workout) => {
+    if (!plan || !confirm(`Pular "${w.name}"? Ele não conta como treino feito e a ficha segue para o próximo.`)) return
+    track('workout_skip')
+    setPick(null)
+    await db.plans.update(plan.id, { skip: { workoutId: w.id, at: Date.now() }, updatedAt: Date.now() })
   }
   const hour = new Date().getHours()
   const greet = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
@@ -122,25 +130,27 @@ export default function Home() {
               </button>
               <button className="btn forge-btn" style={{ minHeight: 52 }} onClick={() => nav(`/forge/${plan.id}/${w.id}`)}>🔥 FORGE</button>
             </div>
-            <div className="small muted" style={{ marginTop: 10 }}>Ficha: {plan.name} · sequência {plan.workouts.map((x) => x.name.split(/[—-]/)[0].trim()).join(' → ')}</div>
+            <button className="btn ghost sm" style={{ marginTop: 8, width: '100%' }} onClick={() => skip(w)}>⏭ Pular este treino</button>
+            <div className="small muted" style={{ marginTop: 8 }}>Ficha: {plan.name} · sequência {plan.workouts.map((x) => x.name.split(/[—-]/)[0].trim()).join(' → ')}</div>
           </div>
         )
       })()}
 
       {ordering && plan && (
         <Modal title="Ordem dos treinos" onClose={() => setOrdering(false)}>
-          <p className="small muted" style={{ marginTop: 0 }}>A ficha segue esta sequência. Use as setas para reordenar ou escolha o treino de hoje.</p>
+          <p className="small muted" style={{ marginTop: 0 }}>Use as setas para mudar a sequência da ficha. Toque em um treino para fazê-lo hoje (a ordem não muda).</p>
           <div className="list">
             {plan.workouts.map((w, i) => (
-              <div key={w.id} className="list-item" style={i === (pick ?? nextIdx) ? { borderColor: 'var(--accent)' } : undefined}>
+              <div key={w.id} className="list-item click" style={i === (pick ?? nextIdx) ? { borderColor: 'var(--accent)' } : undefined}
+                onClick={() => { if (w.items.length) { setPick(i === nextIdx ? null : i); setOrdering(false) } }}>
                 <span className="tag accent">{i + 1}</span>
                 <div className="spacer" style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 700 }}>{w.name}</div>
-                  <div className="small muted">{w.items.length} exercícios{i === nextIdx ? ' · próximo' : ''}</div>
+                  <div className="small muted">{w.items.length} exercícios</div>
                 </div>
-                <button className="btn icon sm ghost" disabled={i === 0} onClick={() => reorder(i, -1)} aria-label="Subir"><Icon.up /></button>
-                <button className="btn icon sm ghost" disabled={i === plan.workouts.length - 1} onClick={() => reorder(i, 1)} aria-label="Descer"><Icon.down /></button>
-                <button className="btn sm" disabled={!w.items.length} onClick={() => { setPick(i); setOrdering(false) }}>Hoje</button>
+                {i === (pick ?? nextIdx) && <span className="tag accent">{pick != null && pick !== nextIdx ? 'Hoje' : 'Próximo'}</span>}
+                <button className="btn icon sm ghost" disabled={i === 0} onClick={(e) => { e.stopPropagation(); reorder(i, -1) }} aria-label="Subir"><Icon.up /></button>
+                <button className="btn icon sm ghost" disabled={i === plan.workouts.length - 1} onClick={(e) => { e.stopPropagation(); reorder(i, 1) }} aria-label="Descer"><Icon.down /></button>
               </div>
             ))}
           </div>
