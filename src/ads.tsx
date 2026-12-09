@@ -18,9 +18,9 @@ import { Capacitor } from '@capacitor/core'
 // IDs da conta AdMob do FORGE (não são segredos: ficam dentro do app publicado)
 export const ADMOB_APP_ID = 'ca-app-pub-1853804616122123~2818494082' // também no AndroidManifest.xml
 const ADMOB_BANNER_ID = 'ca-app-pub-1853804616122123/4447058495'
-// Blocos em tela cheia (preencher quando criados no AdMob; vazio = só anúncios de teste)
-const ADMOB_REWARDED_ID = 'ca-app-pub-1853804616122123/REWARDED_PENDENTE'
-const ADMOB_INTERSTITIAL_ID = 'ca-app-pub-1853804616122123/INTERSTITIAL_PENDENTE'
+// Blocos em tela cheia: premiado "Ficha IA" (com verificação no servidor) e intersticial "Pós-treino"
+const ADMOB_REWARDED_ID = 'ca-app-pub-1853804616122123/7165603058'
+const ADMOB_INTERSTITIAL_ID = 'ca-app-pub-1853804616122123/9001428905'
 // IDs oficiais de teste do Google (usar em desenvolvimento)
 const ADMOB_TEST_BANNER = 'ca-app-pub-3940256099942544/9214589741'
 const ADMOB_TEST_REWARDED = 'ca-app-pub-3940256099942544/5224354917'

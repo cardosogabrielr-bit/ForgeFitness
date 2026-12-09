@@ -13,8 +13,9 @@ android {
     defaultConfig {
         applicationId "br.com.forge.treinos"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // No CI: número da execução do GitHub Actions (cada APK de teste é uma versão nova)
+        versionCode (System.getenv("VERSION_CODE") ?: "1").toInteger()
+        versionName System.getenv("VERSION_NAME") ?: "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,7 +23,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // Chave só para versões de TESTE (App Distribution). A da Play Store será outra, fora do repositório.
+        teste {
+            storeFile file('forge-teste.keystore')
+            storePassword 'forgeteste'
+            keyAlias 'forgeteste'
+            keyPassword 'forgeteste'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.teste
+        }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

@@ -36,3 +36,6 @@ android/app/release
 .env.*
 !.env.example
 functions/node_modules/
+
+# chave de TESTE do APK (App Distribution) pode ir para o repositório
+!android/app/forge-teste.keystore
