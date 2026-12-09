@@ -461,3 +461,4 @@ details.drawer[open] .drawer-chev { transform: rotate(90deg); color: var(--accen
 .new-tag { margin-left: 8px; font-size: .7rem; font-weight: 800; color: #fff; background: var(--danger); border-radius: 6px; padding: 1px 6px; vertical-align: middle; }
 /* título da página fica na barra: some do cabeçalho das abas */
 .with-topbar .page-head h1.tab-title { display: none; }
+.home-summary { margin-bottom: 16px; }

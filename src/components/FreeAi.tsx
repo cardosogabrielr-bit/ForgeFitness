@@ -127,21 +127,21 @@ export function FreeAiInvite() {
       </div>
     </button>
   )
-  // cadência: só convida quando já passou o intervalo sugerido desde o último vídeo
+  // cadência sugerida: destaca quando chegou a hora do próximo vídeo
   const last = Number(localStorage.getItem('forge-last-video') || 0)
   const due = Date.now() - last >= cadencia(st) * 86400000 * 0.9 || st.videos === 0
-  if (!due) return null
   return (
     <div className="card invite">
       <div className="invite-icon">🎬</div>
       <div className="spacer" style={{ textAlign: 'left' }}>
-        <div style={{ fontWeight: 800 }}>Próxima ficha com IA: {st.videos}/{st.custo} vídeos</div>
+        <div style={{ fontWeight: 800 }}>Você viu {st.videos} de {st.custo} vídeos para refazer seu treino</div>
+        <div className="progress-bar" style={{ margin: '6px 0' }}><div style={{ width: `${(st.videos / Math.max(1, st.custo)) * 100}%` }} /></div>
         <div className="small muted">
-          {st.videos === 0 ? 'Comece hoje: 1 vídeo curto' : 'Hora do vídeo de hoje'}{st.terminaEm ? ` · ${dias(st.terminaEm)} dia(s) no ciclo` : ''}
+          {due ? (st.videos === 0 ? 'Comece hoje: 1 vídeo curto' : 'Hora do vídeo de hoje') : `Próximo vídeo sugerido em ${cadencia(st)} dia(s)`}{st.terminaEm ? ` · ${dias(st.terminaEm)} dia(s) no ciclo` : ''}
         </div>
         {error && <div className="small" style={{ color: 'var(--danger)' }}>{error}</div>}
       </div>
-      <button className="btn primary sm" disabled={!!busy} onClick={watch}>{busy ? '…' : '▶ Assistir'}</button>
+      <button className={'btn sm' + (due ? ' primary' : '')} disabled={!!busy} onClick={watch}>{busy ? '…' : '▶ Assistir'}</button>
     </div>
   )
 }

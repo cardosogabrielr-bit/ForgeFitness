@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
-import { db, doneSets, sessionVolume, startSession, type Plan, type Workout } from '../db'
-import { fmtDate, fmtDuration, fmtKg, Icon, useExerciseMap } from '../ui'
+import { db, startSession, type Plan, type Workout } from '../db'
+import { Icon, Modal, useExerciseMap } from '../ui'
 import { createPlan } from './Plans'
 import { useGame, useProfile } from '../hooks'
 import { track } from '../cloud/analytics'
@@ -36,6 +37,15 @@ export default function Home() {
     nav(`/treino/${await startSession(p, w)}`)
   }
 
+  const [ordering, setOrdering] = useState(false)
+  const [pick, setPick] = useState<number | null>(null)
+  const reorder = async (i: number, d: number) => {
+    if (!plan) return
+    const ws = [...plan.workouts]; const j = i + d
+    ;[ws[i], ws[j]] = [ws[j], ws[i]]
+    setPick(null)
+    await db.plans.update(plan.id, { workouts: ws, updatedAt: Date.now() })
+  }
   const hour = new Date().getHours()
   const greet = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
 
@@ -48,31 +58,31 @@ export default function Home() {
         </div>
       </div>
 
+      {/* Resumo: ofensiva + XP para o próximo nível */}
       {game && (
-        <div className="card click week-summary" onClick={() => nav('/evolucao')} style={{ marginBottom: 16 }}>
+        <div className="card click home-summary" onClick={() => nav('/evolucao')}>
           <div className="row">
             <div className="spacer">
-              <div className="small muted" style={{ fontWeight: 700 }}>ESTA SEMANA</div>
-              <div style={{ fontWeight: 800, fontSize: '1.3rem' }}>
-                {game.week.thisWeekCount}/{game.goal} treinos {game.week.thisWeekCount >= game.goal ? '✅' : ''}
-              </div>
+              <div className="small muted" style={{ fontWeight: 700 }}>OFENSIVA</div>
+              <div style={{ fontWeight: 900, fontSize: '1.35rem' }}>{game.week.streak > 0 ? `🔥 ${game.week.streak} semana${game.week.streak > 1 ? 's' : ''}` : '🔥 0'}</div>
+              <div className="small muted">{game.week.thisWeekCount}/{game.goal} treinos nesta semana{game.week.thisWeekCount >= game.goal ? ' ✅' : ''}</div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontWeight: 800 }}>{game.week.streak > 0 ? `🔥 ${game.week.streak}` : '—'}</div>
-              <div className="small muted">sequência</div>
-            </div>
-            <div style={{ textAlign: 'right', marginLeft: 12 }}>
-              <div style={{ fontWeight: 800, color: game.level.rank.color }}>Nv {game.level.level}</div>
+              <div style={{ fontWeight: 900, fontSize: '1.35rem', color: game.level.rank.color }}>Nv {game.level.level}</div>
               <div className="small muted">{game.level.rank.name}</div>
             </div>
           </div>
           <div className="progress-bar" style={{ marginTop: 12 }}>
-            <div style={{ width: `${Math.min(100, (game.week.thisWeekCount / game.goal) * 100)}%` }} />
+            <div style={{ width: `${game.level.max ? 100 : Math.min(100, (game.level.into / game.level.need) * 100)}%`, background: game.level.rank.color }} />
+          </div>
+          <div className="small muted" style={{ marginTop: 6 }}>
+            {game.level.max ? 'Nível máximo!' : `${(game.level.need - game.level.into).toLocaleString('pt-BR')} XP para o nível ${game.level.level + 1}`}
           </div>
         </div>
       )}
 
       <FreeAiInvite />
+
       {open && (
         <div className="card click" style={{ borderColor: 'var(--accent)', marginBottom: 16 }} onClick={() => nav(open.forge ? `/forge/sessao/${open.id}` : `/treino/${open.id}`)}>
           <div className="row">
@@ -95,73 +105,46 @@ export default function Home() {
           </button>
           <button className="btn" style={{ marginTop: 10, marginLeft: 8 }} onClick={() => nav('/fichas/ia')}>✨ Montar com IA</button>
         </div>
-      ) : (
-        <>
-          {nextIdx >= 0 && !open && (() => {
-            const w = plan.workouts[nextIdx]
-            const muscles = [...new Set(w.items.map((it) => exMap.get(it.exerciseId)?.muscle).filter(Boolean))]
-            return (
-              <div className="card next-hero">
-                <div className="small" style={{ fontWeight: 800, letterSpacing: '.1em', color: 'var(--accent)' }}>PRÓXIMO TREINO</div>
-                <h2 style={{ fontSize: '1.45rem', margin: '4px 0' }}>{w.name}</h2>
-                <div className="small muted">{w.items.length} exercícios · {w.items.reduce((a, it) => a + it.sets, 0)} séries{muscles.length ? ` · ${muscles.join(', ')}` : ''}</div>
-                <div className="row" style={{ marginTop: 14 }}>
-                  <button className="btn primary spacer" style={{ minHeight: 52, fontSize: '1.05rem' }} onClick={() => start(plan, w)}>
-                    <Icon.play /> Executar
-                  </button>
-                  <button className="btn forge-btn" style={{ minHeight: 52 }} onClick={() => nav(`/forge/${plan.id}/${w.id}`)}>🔥 FORGE</button>
-                </div>
-              </div>
-            )
-          })()}
-          <div className="section-title">{plan.name}</div>
-          <div className="grid-2">
-            {plan.workouts.map((w, i) => {
-              const muscles = [...new Set(w.items.map((it) => exMap.get(it.exerciseId)?.muscle).filter(Boolean))]
-              return (
-                <div key={w.id} className="card" style={i === nextIdx ? { borderColor: 'var(--accent)' } : undefined}>
-                  <div className="row">
-                    <h2 className="spacer">{w.name}</h2>
-                    {i === nextIdx && <span className="tag accent">próximo</span>}
-                  </div>
-                  <div className="small muted" style={{ margin: '4px 0 12px' }}>
-                    {w.items.length} exercícios{muscles.length ? ` · ${muscles.join(', ')}` : ''}
-                  </div>
-                  <div className="row">
-                    <button className={'btn spacer' + (i === nextIdx ? ' primary' : '')} disabled={!w.items.length} onClick={() => start(plan, w)}>
-                      <Icon.play /> Iniciar treino
-                    </button>
-                    <button className="btn forge-btn" disabled={!w.items.length} onClick={() => {
-                      if (open && !confirm('Há um treino em andamento. Começar outro mesmo assim?')) return
-                      nav(`/forge/${plan.id}/${w.id}`)
-                    }}>🔥 FORGE</button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </>
-      )}
-
-      {finished.length > 0 && (
-        <>
-          <div className="section-title">Últimos treinos</div>
-          <div className="card" style={{ padding: '4px 14px' }}>
-            <div className="list">
-              {finished.slice(0, 6).map((s) => (
-                <div key={s.id} className="list-item pick" onClick={() => nav(`/sessao/${s.id}`)}>
-                  <div className="avatar">{fmtDate(s.startedAt).split(' ')[0]}</div>
-                  <div className="spacer">
-                    <div style={{ fontWeight: 600 }}>{s.workoutName}</div>
-                    <div className="small muted">
-                      {fmtDate(s.startedAt)} · {fmtDuration(s.finishedAt! - s.startedAt)} · {doneSets(s)} séries · {fmtKg(sessionVolume(s))}
-                    </div>
-                  </div>
-                </div>
-              ))}
+      ) : nextIdx >= 0 && !open && (() => {
+        const w = plan.workouts[pick ?? nextIdx] ?? plan.workouts[nextIdx]
+        const muscles = [...new Set(w.items.map((it) => exMap.get(it.exerciseId)?.muscle).filter(Boolean))]
+        return (
+          <div className="card next-hero">
+            <div className="row">
+              <div className="small spacer" style={{ fontWeight: 800, letterSpacing: '.1em', color: 'var(--accent)' }}>{pick != null && pick !== nextIdx ? 'TREINO DE HOJE' : 'PRÓXIMO TREINO'}</div>
+              <button className="btn ghost sm" onClick={() => setOrdering(true)}>⇅ Ordem</button>
             </div>
+            <h2 style={{ fontSize: '1.45rem', margin: '4px 0' }}>{w.name}</h2>
+            <div className="small muted">{w.items.length} exercícios · {w.items.reduce((a, it) => a + it.sets, 0)} séries{muscles.length ? ` · ${muscles.join(', ')}` : ''}</div>
+            <div className="row" style={{ marginTop: 14 }}>
+              <button className="btn primary spacer" style={{ minHeight: 52, fontSize: '1.05rem' }} onClick={() => start(plan, w)}>
+                <Icon.play /> Executar
+              </button>
+              <button className="btn forge-btn" style={{ minHeight: 52 }} onClick={() => nav(`/forge/${plan.id}/${w.id}`)}>🔥 FORGE</button>
+            </div>
+            <div className="small muted" style={{ marginTop: 10 }}>Ficha: {plan.name} · sequência {plan.workouts.map((x) => x.name.split(/[—-]/)[0].trim()).join(' → ')}</div>
           </div>
-        </>
+        )
+      })()}
+
+      {ordering && plan && (
+        <Modal title="Ordem dos treinos" onClose={() => setOrdering(false)}>
+          <p className="small muted" style={{ marginTop: 0 }}>A ficha segue esta sequência. Use as setas para reordenar ou escolha o treino de hoje.</p>
+          <div className="list">
+            {plan.workouts.map((w, i) => (
+              <div key={w.id} className="list-item" style={i === (pick ?? nextIdx) ? { borderColor: 'var(--accent)' } : undefined}>
+                <span className="tag accent">{i + 1}</span>
+                <div className="spacer" style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 700 }}>{w.name}</div>
+                  <div className="small muted">{w.items.length} exercícios{i === nextIdx ? ' · próximo' : ''}</div>
+                </div>
+                <button className="btn icon sm ghost" disabled={i === 0} onClick={() => reorder(i, -1)} aria-label="Subir"><Icon.up /></button>
+                <button className="btn icon sm ghost" disabled={i === plan.workouts.length - 1} onClick={() => reorder(i, 1)} aria-label="Descer"><Icon.down /></button>
+                <button className="btn sm" disabled={!w.items.length} onClick={() => { setPick(i); setOrdering(false) }}>Hoje</button>
+              </div>
+            ))}
+          </div>
+        </Modal>
       )}
     </>
   )
