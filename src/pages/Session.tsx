@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { SwapModal } from '../components/SwapModal'
 import { sessionRewards } from '../gamification'
 import { useGame } from '../hooks'
+import { NumInput } from '../components/fields'
 import { ExerciseInfo, ExercisePicker, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap, useRestTimer } from '../ui'
 
 export default function SessionPage() {
@@ -63,8 +64,8 @@ export default function SessionPage() {
     edit((x) => { x.entries[ei].sets[si].done = willBeDone })
     if (willBeDone && entry.rest > 0) timer.start(entry.rest)
   }
-  const setVal = (ei: number, si: number, k: 'reps' | 'load', v: string) =>
-    edit((x) => { x.entries[ei].sets[si][k] = v === '' ? null : +v })
+  const setVal = (ei: number, si: number, k: 'reps' | 'load', v: number | null) =>
+    edit((x) => { x.entries[ei].sets[si][k] = v })
 
   const finish = async () => {
     if (done === 0 && !confirm('Nenhuma série marcada. Finalizar mesmo assim?')) return
@@ -161,10 +162,10 @@ export default function SessionPage() {
                 {e.sets.map((set, si) => (
                   <div key={si} className={'set-row' + (set.done ? ' done' : '')}>
                     <span className="n">{si + 1}</span>
-                    <input className="input" type="number" inputMode="decimal" step="0.5" value={set.load ?? ''} placeholder="0"
-                      disabled={readOnly} onChange={(ev) => setVal(ei, si, 'load', ev.target.value)} aria-label="Carga" />
-                    <input className="input" type="number" inputMode="numeric" value={set.reps ?? ''} placeholder="0"
-                      disabled={readOnly} onChange={(ev) => setVal(ei, si, 'reps', ev.target.value)} aria-label="Repetições" />
+                    <NumInput className="input" decimal value={set.load} placeholder="0"
+                      disabled={readOnly} onValue={(v) => setVal(ei, si, 'load', v)} aria-label="Carga" />
+                    <NumInput className="input" decimal={!!e.cardio} value={set.reps} placeholder="0"
+                      disabled={readOnly} onValue={(v) => setVal(ei, si, 'reps', v)} aria-label="Repetições" />
                     <button className={'check' + (set.done ? ' on' : '')} disabled={readOnly} onClick={() => toggle(ei, si)} aria-label="Concluir série"><Icon.check /></button>
                   </div>
                 ))}

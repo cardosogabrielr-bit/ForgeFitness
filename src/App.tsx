@@ -14,13 +14,24 @@ import Library from './pages/Library'
 import SessionPage from './pages/Session'
 import Onboarding from './pages/Onboarding'
 
-const Journey = lazy(() => import('./pages/Journey'))
-const Profile = lazy(() => import('./pages/Profile'))
-const AiBuilder = lazy(() => import('./pages/AiBuilder'))
-const ForgeSetup = lazy(() => import('./forge/ForgeSetup'))
-const ForgeRun = lazy(() => import('./forge/ForgeRun'))
-const GuidedRun = lazy(() => import('./pages/GuidedRun'))
-const GymTour = lazy(() => import('./pages/GymTour'))
+/** Depois de uma atualização, o pedaço antigo da tela pode não existir mais: recarrega uma vez */
+function lazyRetry<T extends { default: React.ComponentType }>(load: () => Promise<T>) {
+  return lazy(() => load().then((m) => { sessionStorage.removeItem('forge-chunk-reload'); return m }).catch((err) => {
+    if (!sessionStorage.getItem('forge-chunk-reload')) {
+      sessionStorage.setItem('forge-chunk-reload', '1')
+      location.reload()
+      return new Promise<T>(() => {})
+    }
+    throw err
+  }))
+}
+const Journey = lazyRetry(() => import('./pages/Journey'))
+const Profile = lazyRetry(() => import('./pages/Profile'))
+const AiBuilder = lazyRetry(() => import('./pages/AiBuilder'))
+const ForgeSetup = lazyRetry(() => import('./forge/ForgeSetup'))
+const ForgeRun = lazyRetry(() => import('./forge/ForgeRun'))
+const GuidedRun = lazyRetry(() => import('./pages/GuidedRun'))
+const GymTour = lazyRetry(() => import('./pages/GymTour'))
 const L = ({ children }: { children: ReactNode }) => <Suspense fallback={null}>{children}</Suspense>
 
 const hideNav = (path: string) => path.startsWith('/sessao/') || path.startsWith('/forge/') || path.startsWith('/treino/') || path.startsWith('/academia/') || path === '/bem-vindo'

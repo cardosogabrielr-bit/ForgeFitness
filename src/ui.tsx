@@ -1,3 +1,4 @@
+import { MachinePhoto, MuscleMap, musclesOf, youtubeEmbed } from './components/anatomy'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { byTierThenName, db, MUSCLES, type Exercise } from './db'
@@ -135,11 +136,39 @@ function SettingsLine({ ex }: { ex: Exercise }) {
   )
 }
 
+export function ExerciseVideo({ ex }: { ex: Exercise }) {
+  const [open, setOpen] = useState(false)
+  if (!ex.videoUrl) return null
+  const embed = youtubeEmbed(ex.videoUrl)
+  const label = <><Icon.play /> Ver no vídeo{ex.videoTime ? ` (${ex.videoTime})` : ''}{ex.source ? ` · ${ex.source}` : ''}</>
+  if (!embed) return <a className="btn sm" href={ex.videoUrl} target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start' }}>{label}</a>
+  return (
+    <>
+      <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => setOpen(true)}>{label}</button>
+      {open && (
+        <Modal title={ex.name} onClose={() => setOpen(false)}>
+          <div className="video-frame">
+            <iframe src={embed + '&autoplay=1'} title={ex.name} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          </div>
+          <a className="small muted" href={ex.videoUrl} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: 8 }}>Abrir no YouTube ↗</a>
+        </Modal>
+      )}
+    </>
+  )
+}
+
 export function ExerciseInfo({ ex }: { ex: Exercise }) {
+  const { main, extra } = musclesOf(ex)
+  const visuals = (
+    <>
+      <MachinePhoto ex={ex} />
+      <MuscleMap main={main} extra={extra} cue={ex.focus} />
+    </>
+  )
   if (!ex.catalog) {
-    if (!ex.notes && !ex.settings && !ex.brand) return null
     return (
       <div className="stack" style={{ gap: 8 }}>
+        {visuals}
         {ex.equipmentDetail && <div className="small muted">{ex.equipmentDetail}</div>}
         <SettingsLine ex={ex} />
         {ex.notes && <p className="small" style={{ margin: 0 }}>{ex.notes}</p>}
@@ -148,6 +177,7 @@ export function ExerciseInfo({ ex }: { ex: Exercise }) {
   }
   return (
     <div className="stack" style={{ gap: 10 }}>
+      {visuals}
       <SettingsLine ex={ex} />
       <div className="row wrap">
         <TierBadge tier={ex.tier} />
@@ -155,16 +185,11 @@ export function ExerciseInfo({ ex }: { ex: Exercise }) {
         {ex.nameEn && <span className="small muted">{ex.nameEn}</span>}
       </div>
       <dl className="info">
-        {ex.focus && <><dt>Foco</dt><dd>{ex.focus}</dd></>}
         {ex.pattern && <><dt>Movimento</dt><dd>{ex.pattern}</dd></>}
         {ex.equipmentDetail && <><dt>Equipamento</dt><dd>{ex.equipmentDetail}</dd></>}
       </dl>
       {ex.tips && <div className="tip">💡 {ex.tips}</div>}
-      {ex.videoUrl && (
-        <a className="btn sm" href={ex.videoUrl} target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start' }}>
-          <Icon.play /> Ver no vídeo{ex.videoTime ? ` (${ex.videoTime})` : ''}{ex.source ? ` · ${ex.source}` : ''}
-        </a>
-      )}
+      <ExerciseVideo ex={ex} />
     </div>
   )
 }

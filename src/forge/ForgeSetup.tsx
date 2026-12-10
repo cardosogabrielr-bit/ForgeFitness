@@ -33,7 +33,7 @@ export default function ForgeSetup() {
   const ignite = async () => {
     unlockAudio({ sound: c.sound, voice: c.voice }) // precisa acontecer neste toque
     say('A forja está acesa.')
-    await keepAwake(true)
+    void keepAwake(true) // não espera: em alguns iPhones o pedido nunca responde
     await db.meta.put({ key: 'forgeConfig', value: c })
     const id = await startSession(plan, workout)
     await db.sessions.update(id, {

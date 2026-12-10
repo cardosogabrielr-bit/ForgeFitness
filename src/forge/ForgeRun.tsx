@@ -149,7 +149,7 @@ export default function ForgeRun() {
     else if (rt.phase === 'work') toGrace(pos)
     else if (rt.phase === 'grace') {
       const set = s.entries[pos.entry].sets[pos.set]
-      afterSet(pos, 'fail', draft.load === '' ? set.load : Number(draft.load), draft.reps === '' ? set.reps : Number(draft.reps))
+      afterSet(pos, 'fail', draft.load === '' ? set.load : Number(draft.load.replace(',', '.')), draft.reps === '' ? set.reps : Number(draft.reps))
     } else if (rt.phase === 'rest') startSet(pos)
   }, [now]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -274,7 +274,7 @@ export default function ForgeRun() {
                   <div className="small muted">Peso (kg)</div>
                   <div className="stepper">
                     <button onClick={() => step('load', -2.5)}>−</button>
-                    <input inputMode="decimal" value={draft.load} onChange={(e) => setDraft({ ...draft, load: e.target.value })} aria-label="Peso executado" />
+                    <input inputMode="decimal" value={draft.load} onFocus={(e) => e.currentTarget.select()} onMouseUp={(e) => e.preventDefault()} onChange={(e) => setDraft({ ...draft, load: e.target.value })} aria-label="Peso executado" />
                     <button onClick={() => step('load', 2.5)}>+</button>
                   </div>
                 </div>
@@ -282,7 +282,7 @@ export default function ForgeRun() {
                   <div className="small muted">Repetições</div>
                   <div className="stepper">
                     <button onClick={() => step('reps', -1)}>−</button>
-                    <input inputMode="numeric" value={draft.reps} onChange={(e) => setDraft({ ...draft, reps: e.target.value })} aria-label="Repetições feitas" />
+                    <input inputMode="numeric" value={draft.reps} onFocus={(e) => e.currentTarget.select()} onMouseUp={(e) => e.preventDefault()} onChange={(e) => setDraft({ ...draft, reps: e.target.value })} aria-label="Repetições feitas" />
                     <button onClick={() => step('reps', 1)}>+</button>
                   </div>
                 </div>

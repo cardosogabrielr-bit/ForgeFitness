@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import type { Profile } from '../db'
 import { DAYS, EQUIP, GOALS, LEVELS, LOCATIONS, MINUTES } from '../options'
 
@@ -43,5 +44,32 @@ export function TrainingFields({ p, set }: { p: Profile; set: <K extends keyof P
         <input className="input" placeholder="Ex.: dor no ombro direito, evitar impacto…" value={p.restrictions} onChange={(e) => set('restrictions', e.target.value)} />
       </label>
     </>
+  )
+}
+
+/**
+ * Campo numérico de série (peso/reps): aceita vírgula ou ponto, não perde o "22," enquanto digita,
+ * e ao tocar seleciona todo o conteúdo para substituir de uma vez.
+ */
+export function NumInput({ value, onValue, decimal, className, ...rest }: {
+  value: number | null | undefined; onValue: (v: number | null) => void; decimal?: boolean; className?: string
+} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'>) {
+  const fmt = (v: number | null | undefined) => (v == null ? '' : String(v).replace('.', ','))
+  const [draft, setDraft] = useState<string | null>(null)
+  const justFocused = useRef(false)
+  const shown = draft ?? fmt(value)
+  return (
+    <input {...rest} className={className} type="text" inputMode={decimal ? 'decimal' : 'numeric'} autoComplete="off"
+      value={shown}
+      onFocus={(e) => { justFocused.current = true; e.currentTarget.select() }}
+      onClick={(e) => { if (justFocused.current) { const el = e.currentTarget; el.setSelectionRange(0, el.value.length) } justFocused.current = false }}
+      onBlur={() => { setDraft(null); justFocused.current = false }}
+      onChange={(e) => {
+        let t = e.target.value.replace(/[^\d.,]/g, '')
+        if (!decimal) t = t.replace(/[.,]/g, '')
+        setDraft(t)
+        const n = t === '' ? null : Number(t.replace(',', '.'))
+        if (n === null || Number.isFinite(n)) onValue(n)
+      }} />
   )
 }

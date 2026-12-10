@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { db, doneSets, lastSetsFor, loadSuggestion, sessionVolume, type Session, type SetLog } from '../db'
+import { NumInput } from '../components/fields'
 import { ExerciseInfo, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap } from '../ui'
 import { keepAwake, sfx, unlockAudio, vibrate } from '../forge/sound'
 import { SwapModal } from '../components/SwapModal'
@@ -199,8 +200,8 @@ export default function GuidedRun() {
                 <div className="small muted">Peso (kg)</div>
                 <div className="stepper">
                   <button onClick={() => step(setIdx, 'load', -2.5)}>−</button>
-                  <input inputMode="decimal" value={entry.sets[setIdx].load ?? ''} placeholder="0" aria-label="Peso da série atual"
-                    onChange={(e) => setVal(setIdx, 'load', e.target.value === '' ? null : Number(e.target.value.replace(',', '.')))} />
+                  <NumInput decimal value={entry.sets[setIdx].load} placeholder="0" aria-label="Peso da série atual"
+                    onValue={(v) => setVal(setIdx, 'load', v)} />
                   <button onClick={() => step(setIdx, 'load', 2.5)}>+</button>
                 </div>
               </div>
@@ -208,8 +209,8 @@ export default function GuidedRun() {
                 <div className="small muted">Repetições</div>
                 <div className="stepper">
                   <button onClick={() => step(setIdx, 'reps', -1)}>−</button>
-                  <input inputMode="numeric" value={entry.sets[setIdx].reps ?? ''} placeholder="0" aria-label="Repetições da série atual"
-                    onChange={(e) => setVal(setIdx, 'reps', e.target.value === '' ? null : Number(e.target.value))} />
+                  <NumInput value={entry.sets[setIdx].reps} placeholder="0" aria-label="Repetições da série atual"
+                    onValue={(v) => setVal(setIdx, 'reps', v)} />
                   <button onClick={() => step(setIdx, 'reps', 1)}>+</button>
                 </div>
               </div>
@@ -239,10 +240,10 @@ export default function GuidedRun() {
           {entry.sets.map((st, si) => (
             <div key={si} className={'set-row' + (st.done ? ' done' : '') + (si === setIdx && !rest ? ' current' : '')}>
               <span className="n">{si + 1}</span>
-              <input className="input" type="number" inputMode="decimal" step="0.5" value={st.load ?? ''} placeholder="0" aria-label={`Peso série ${si + 1}`}
-                onChange={(e) => setVal(si, 'load', e.target.value === '' ? null : +e.target.value)} />
-              <input className="input" type="number" inputMode="numeric" value={st.reps ?? ''} placeholder="0" aria-label={`Repetições série ${si + 1}`}
-                onChange={(e) => setVal(si, 'reps', e.target.value === '' ? null : +e.target.value)} />
+              <NumInput className="input" decimal value={st.load} placeholder="0" aria-label={`Peso série ${si + 1}`}
+                onValue={(v) => setVal(si, 'load', v)} />
+              <NumInput className="input" value={st.reps} placeholder="0" aria-label={`Repetições série ${si + 1}`}
+                onValue={(v) => setVal(si, 'reps', v)} />
               <button className={'check' + (st.done ? ' on' : '')} onClick={() => (st.done || si !== setIdx ? undo(si) : executed())} aria-label={`Série ${si + 1} executada`}><Icon.check /></button>
             </div>
           ))}
@@ -257,7 +258,7 @@ export default function GuidedRun() {
       </div>
 
       {/* Observações */}
-      {(entry.notes || (ex && (ex.catalog || ex.notes || ex.settings))) && (
+      {(entry.notes || ex) && (
         <div className="card stack" style={{ gap: 10 }}>
           {entry.notes && <div className="coach-note">📝 <strong>Observação da ficha:</strong> {entry.notes}</div>}
           {ex && <ExerciseInfo ex={ex} />}

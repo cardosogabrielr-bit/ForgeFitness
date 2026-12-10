@@ -8,6 +8,7 @@ import {
 } from '../data/maquinas'
 import { useProfile } from '../hooks'
 import { Icon, Modal } from '../ui'
+import { MachinePhoto } from './anatomy'
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
@@ -100,6 +101,7 @@ export function MachineDetail({ machine: m, onClose }: { machine: Machine; onClo
   return (
     <Modal title={`${m.icon} ${m.name}`} onClose={onClose}>
       <div className="stack">
+        <MachinePhoto id={m.id} />
         <div className="row wrap">
           <span className="tag">{m.category}</span>
           <span className="tag accent">{LOAD_LABEL[m.load]}</span>
