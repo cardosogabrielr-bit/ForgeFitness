@@ -120,6 +120,8 @@ export interface ForgeConfig {
   countdown: boolean // contagem 3-2-1 antes de cada série
   sound: boolean
   voice: boolean
+  /** o usuário escolheu a voz por conta própria (antes era ligada por padrão) */
+  voiceSet?: boolean
 }
 export type ForgePhase = 'ready' | 'countdown' | 'work' | 'grace' | 'rest' | 'done'
 export interface ForgeData {
@@ -129,7 +131,7 @@ export interface ForgeData {
   aborted?: boolean
   runtime?: { phase: ForgePhase; entry: number; set: number; phaseEnd: number; pausedLeft?: number }
 }
-export const DEFAULT_FORGE: ForgeConfig = { work: 45, rest: 'plan', grace: 20, countdown: true, sound: true, voice: true }
+export const DEFAULT_FORGE: ForgeConfig = { work: 45, rest: 'plan', grace: 20, countdown: true, sound: true, voice: false }
 
 /* ---------- Perfil e medidas ---------- */
 

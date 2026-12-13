@@ -17,7 +17,9 @@ export default function ForgeSetup() {
   const plan = useLiveQuery(() => db.plans.get(planId!), [planId])
   const saved = useLiveQuery(async () => (await db.meta.get('forgeConfig'))?.value as ForgeConfig | undefined, [])
   const [cfg, setCfg] = useState<ForgeConfig | null>(null)
-  const c = cfg ?? { ...DEFAULT_FORGE, ...(saved ?? {}) }
+  const merged = { ...DEFAULT_FORGE, ...(saved ?? {}) }
+  if (!merged.voiceSet) merged.voice = false // voz pausa a música no iPhone: só liga se a pessoa escolher
+  const c = cfg ?? merged
   const set = <K extends keyof ForgeConfig>(k: K, v: ForgeConfig[K]) => setCfg({ ...c, [k]: v })
 
   const workout = plan?.workouts.find((w) => w.id === workoutId)
@@ -86,9 +88,9 @@ export default function ForgeSetup() {
           <input type="checkbox" checked={c.sound} onChange={(e) => set('sound', e.target.checked)} /> Beeps de início, fim e contagem
         </label>
         <label className="row" style={{ cursor: 'pointer' }}>
-          <input type="checkbox" checked={c.voice} onChange={(e) => set('voice', e.target.checked)} /> Narração por voz
+          <input type="checkbox" checked={c.voice} onChange={(e) => setCfg({ ...c, voice: e.target.checked, voiceSet: true })} /> Narração por voz <span className="small muted">(pausa a sua música)</span>
         </label>
-        <p className="small muted" style={{ margin: 0 }}>Os sons tocam junto com a sua música. No iPhone, a chave de silencioso precisa estar desligada.</p>
+        <p className="small muted" style={{ margin: 0 }}>Os beeps tocam junto com a sua música; a narração por voz pausa a música e o iPhone não retoma sozinho. No iPhone, a chave de silencioso precisa estar desligada.</p>
       </div>
 
       <div className="card stack" style={{ marginTop: 12 }}>
