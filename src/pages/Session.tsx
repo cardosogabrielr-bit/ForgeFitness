@@ -110,11 +110,16 @@ export default function SessionPage() {
       {readOnly && rewards && (
         <div className="card reward" style={{ marginBottom: 16, borderColor: 'var(--accent)' }}>
           <div className="small muted" style={{ fontWeight: 700 }}>{s.forge ? (s.forge.completed ? '🔥 TREINO FORJADO' : 'MODO FORGE ENCERRADO ANTES DO FIM') : 'TREINO CONCLUÍDO'}</div>
-          <div className="xp">+{rewards.xp.total.toLocaleString('pt-BR')} XP</div>
-          <div className="small muted">
-            {[rewards.xp.base && `${rewards.xp.base} conclusão`, rewards.xp.sets && `${rewards.xp.sets} séries${rewards.xp.forgeSets ? ` (${rewards.xp.forgeSets} em dobro)` : ''}`, rewards.xp.volume && `${rewards.xp.volume} volume`, rewards.xp.prs && `${rewards.xp.prs} recordes`, rewards.xp.forgeBonus && `${rewards.xp.forgeBonus} bônus FORGE`].filter(Boolean).join(' · ')}
+          <div className="xp">
+            {rewards.xp.total > 0 && <>+{rewards.xp.total.toLocaleString('pt-BR')} <span className="small">XP FOR</span></>}
+            {rewards.xp.total > 0 && rewards.xp.cardio > 0 && ' · '}
+            {rewards.xp.cardio > 0 && <>+{rewards.xp.cardio.toLocaleString('pt-BR')} <span className="small">XP VIG</span></>}
           </div>
-          {rewards.levelUp && <div className="tag accent" style={{ marginTop: 10 }}>⬆️ Subiu para o nível {rewards.level.level} · {rewards.level.rank.name}</div>}
+          <div className="small muted">
+            {[rewards.xp.base && `${rewards.xp.base} conclusão`, rewards.xp.sets && `${rewards.xp.sets} séries${rewards.xp.forgeSets ? ` (${rewards.xp.forgeSets} em dobro)` : ''}`, rewards.xp.volume && `${rewards.xp.volume} volume`, rewards.xp.prs && `${rewards.xp.prs} recordes`, rewards.xp.forgeBonus && `${rewards.xp.forgeBonus} bônus FORGE`, rewards.xp.cardioMin && `${rewards.xp.cardioMin} min de cardio`].filter(Boolean).join(' · ')}
+          </div>
+          {rewards.levelUp && <div className="tag accent" style={{ marginTop: 10 }}>⬆️ Força subiu para o nível {rewards.level.level} · {rewards.level.rank.name}</div>}
+          {rewards.vigUp && <div className="tag accent" style={{ marginTop: 10 }}>⬆️ Fôlego subiu para o nível {rewards.vig.level} · {rewards.vig.rank.name}</div>}
           {rewards.xp.prNames.length > 0 && (
             <div className="small" style={{ marginTop: 10 }}>📈 Recorde em: {rewards.xp.prNames.map((x) => exMap.get(x)?.name).join(', ')}</div>
           )}

@@ -1,3 +1,4 @@
+import { SkillRow } from '../components/skills'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { doneSets, sessionVolume } from '../db'
@@ -65,23 +66,15 @@ function JourneyTab() {
 
   return (
     <div className="stack" style={{ gap: 14 }}>
-      {/* Nível */}
-      <div className="card level-card" style={{ ['--rank' as string]: level.rank.color }}>
-        <div className="row">
-          <div className="level-badge">{level.level}</div>
-          <div className="spacer">
-            <div className="small muted" style={{ fontWeight: 700 }}>NÍVEL {level.level}</div>
-            <h2 style={{ color: level.rank.color }}>{level.rank.name}</h2>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontWeight: 800, fontSize: '1.2rem' }}>{g.xp.toLocaleString('pt-BR')}</div>
-            <div className="small muted">XP total</div>
-          </div>
+      {/* Skills */}
+      <div className="card">
+        <div className="row" style={{ marginBottom: 12 }}>
+          <h3 className="spacer" style={{ margin: 0 }}>Skills</h3>
+          <span className="small muted">Nível total <strong style={{ color: 'var(--text)' }}>{g.totalLevel}</strong> · {(g.xp + g.vigXp).toLocaleString('pt-BR')} XP</span>
         </div>
-        <div className="progress-bar" style={{ marginTop: 14, height: 8 }}>
-          <div style={{ width: `${level.max ? 100 : (level.into / level.need) * 100}%`, background: level.rank.color }} />
-        </div>
-        <div className="small muted" style={{ marginTop: 6 }}>{level.max ? `Nível máximo · ${level.total.toLocaleString('pt-BR')} XP` : `${(level.need - level.into).toLocaleString('pt-BR')} XP para o nível ${level.level + 1} · total ${level.total.toLocaleString('pt-BR')} XP`}</div>
+        <SkillRow skill="FOR" lv={level} big />
+        <SkillRow skill="VIG" lv={g.vig} big />
+        <div className="small muted" style={{ marginTop: 10 }}>💪 Força sobe com musculação · 🫁 Fôlego sobe com cardio (por minuto, com bônus nos estímulos dos intervalados)</div>
       </div>
 
       {/* Semana */}

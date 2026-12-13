@@ -83,7 +83,7 @@ function ProfileInner({ initial }: { initial: P }) {
         </div>
         {game && (
           <div className="rank" style={{ color: game.level.rank.color, borderColor: game.level.rank.color + '66' }}>
-            Nv {game.level.level} · {game.level.rank.name}
+            FOR {game.level.level} · VIG {game.vig.level}
           </div>
         )}
       </div>

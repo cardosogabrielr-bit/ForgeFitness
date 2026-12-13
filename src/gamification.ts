@@ -1,4 +1,5 @@
 import { doneSets, sessionVolume, type Session } from './db'
+import { phases } from './cardio'
 
 /* Tudo aqui é derivado do histórico de treinos: nada é salvo à parte,
    então XP, níveis e conquistas nunca ficam dessincronizados. */
@@ -16,7 +17,17 @@ export interface SessionXp {
   forgeSets: number // quantas séries valeram em dobro
   forgeBonus: number // bônus de 40% por treino FORGE completo
   forgeExits: number
+  /** XP de Fôlego (VIG): só exercícios de cardio */
+  cardio: number
+  cardioMin: number
 }
+
+/* Duas skills, cada uma com a curva 1–99 do RuneScape:
+   FOR (Força) — musculação; VIG (Fôlego) — cardio */
+export const SKILLS = {
+  FOR: { abbr: 'FOR', name: 'Força', icon: '💪' },
+  VIG: { abbr: 'VIG', name: 'Fôlego', icon: '🫁' },
+} as const
 
 /* Tabela de XP (série normal = 100; no modo FORGE = 200) */
 export const XP = {
@@ -27,6 +38,24 @@ export const XP = {
   pr: 800, // recorde pessoal
   forgeBonusRate: 0.4, // bônus sobre o XP das séries FORGE ao completar o treino
   exitPenalty: 0.1, // cada saída do app corta 10% do bônus
+  cardioMin: 50, // Fôlego: por minuto de cardio
+  cardioStimMin: 50, // Fôlego: extra por minuto de estímulo (intervalado)
+}
+
+/** Fôlego de um treino: minutos de cardio feitos + bônus dos estímulos */
+export function cardioXp(s: Session) {
+  let min = 0, xp = 0
+  for (const e of s.entries) {
+    if (!e.cardio) continue
+    const m = e.sets.filter((x) => x.done).reduce((a, x) => a + (x.reps ?? 0), 0)
+    if (!m) continue
+    const ps = phases(e.cardio)
+    const tot = ps.reduce((a, p) => a + p.sec, 0) || 1
+    const stim = ps.filter((p) => p.kind === 'estimulo').reduce((a, p) => a + p.sec, 0) / tot
+    min += m
+    xp += Math.round(m * XP.cardioMin + m * stim * XP.cardioStimMin)
+  }
+  return { min, xp }
 }
 /** XP de um treino no modo FORGE: séries dobradas + bônus de conclusão */
 export function forgeXp(s: Session) {
@@ -53,17 +82,23 @@ export function scoreSessions(sessions: Session[]) {
       if (prev !== undefined && top > prev) prs.push(e.exerciseId)
       if (prev === undefined || top > prev) best.set(e.exerciseId, top)
     }
-    const sets = doneSets(s)
-    const fx = forgeXp(s)
+    // Força considera só o que não é cardio
+    const strength = { ...s, entries: s.entries.filter((e) => !e.cardio) }
+    const sets = strength.entries.reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0)
+    const fx = forgeXp(strength)
+    const cx = cardioXp(s)
+    const vol = strength.entries.reduce((a, e) => a + e.sets.reduce((b, x) => b + (x.done ? (x.reps ?? 0) * (x.load ?? 0) : 0), 0), 0)
     const xp: SessionXp = {
-      base: sets > 0 ? XP.completion : 0,
+      base: sets > 0 ? XP.completion : 0, // conclusão vai para Força; treino só de cardio leva em Fôlego
       sets: fx.setXp,
-      volume: Math.floor(sessionVolume(s) / 1000) * XP.perTon,
+      volume: Math.floor(vol / 1000) * XP.perTon,
       prs: prs.length * XP.pr,
       prNames: prs,
       forgeSets: fx.ok,
       forgeBonus: fx.bonus,
       forgeExits: fx.exits,
+      cardio: cx.xp + (sets === 0 && cx.min > 0 ? XP.completion : 0),
+      cardioMin: cx.min,
       total: 0,
     }
     xp.total = xp.base + xp.sets + xp.volume + xp.prs + xp.forgeBonus
@@ -188,13 +223,14 @@ export function buildContext(done: Session[], goal: number, prs: number, streakO
 export function evaluate(sessions: Session[], goal: number) {
   const { done, perSession } = scoreSessions(sessions)
   const xp = [...perSession.values()].reduce((a, x) => a + x.total, 0)
+  const vigXp = [...perSession.values()].reduce((a, x) => a + x.cardio, 0)
   const prs = [...perSession.values()].reduce((a, x) => a + x.prNames.length, 0)
   const ctx = buildContext(done, goal, prs)
   const achievements = ACHIEVEMENTS.map((a) => {
     const v = a.value(ctx)
     return { ...a, current: Math.min(v, a.target), unlocked: v >= a.target }
   })
-  return { done, perSession, xp, level: levelFrom(xp), week: weeklyStats(done, goal), achievements, ctx }
+  return { done, perSession, xp, level: levelFrom(xp), vigXp, vig: levelFrom(vigXp), totalLevel: levelFrom(xp).level + levelFrom(vigXp).level, week: weeklyStats(done, goal), achievements, ctx }
 }
 
 /** O que um treino específico rendeu: XP e conquistas desbloqueadas nele */
@@ -205,5 +241,5 @@ export function sessionRewards(sessions: Session[], sessionId: string, goal: num
   const before = evaluate(upTo.filter((s) => s.id !== sessionId), goal)
   const after = evaluate(upTo, goal)
   const unlocked = after.achievements.filter((a) => a.unlocked && !before.achievements.find((b) => b.id === a.id)?.unlocked)
-  return { xp: after.perSession.get(sessionId)!, unlocked, levelUp: after.level.level > before.level.level, level: after.level }
+  return { xp: after.perSession.get(sessionId)!, unlocked, levelUp: after.level.level > before.level.level, level: after.level, vigUp: after.vig.level > before.vig.level, vig: after.vig }
 }

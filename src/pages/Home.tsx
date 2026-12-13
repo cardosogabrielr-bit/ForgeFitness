@@ -6,6 +6,7 @@ import { Icon, Modal, useExerciseMap } from '../ui'
 import { createPlan } from './Plans'
 import { useGame, useProfile } from '../hooks'
 import { track } from '../cloud/analytics'
+import { SkillRow } from '../components/skills'
 import { FreeAiInvite } from '../components/FreeAi'
 
 export default function Home() {
@@ -66,7 +67,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Resumo: ofensiva + XP para o próximo nível */}
+      {/* Resumo: ofensiva + skills FOR / VIG */}
       {game && (
         <div className="card click home-summary" onClick={() => nav('/evolucao')}>
           <div className="row">
@@ -76,15 +77,13 @@ export default function Home() {
               <div className="small muted">{game.week.thisWeekCount}/{game.goal} treinos nesta semana{game.week.thisWeekCount >= game.goal ? ' ✅' : ''}</div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontWeight: 900, fontSize: '1.35rem', color: game.level.rank.color }}>Nv {game.level.level}</div>
-              <div className="small muted">{game.level.rank.name}</div>
+              <div className="small muted" style={{ fontWeight: 700 }}>NÍVEL TOTAL</div>
+              <div style={{ fontWeight: 900, fontSize: '1.35rem' }}>{game.totalLevel}</div>
             </div>
           </div>
-          <div className="progress-bar" style={{ marginTop: 12 }}>
-            <div style={{ width: `${game.level.max ? 100 : Math.min(100, (game.level.into / game.level.need) * 100)}%`, background: game.level.rank.color }} />
-          </div>
-          <div className="small muted" style={{ marginTop: 6 }}>
-            {game.level.max ? 'Nível máximo!' : `${(game.level.need - game.level.into).toLocaleString('pt-BR')} XP para o nível ${game.level.level + 1}`}
+          <div style={{ marginTop: 12 }}>
+            <SkillRow skill="FOR" lv={game.level} />
+            <SkillRow skill="VIG" lv={game.vig} />
           </div>
         </div>
       )}
