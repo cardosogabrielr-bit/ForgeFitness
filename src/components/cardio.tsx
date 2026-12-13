@@ -96,8 +96,7 @@ export function CardioRunner({ c, done, onFinish }: { c: CardioPlan; done: boole
   const [running, setRunning] = useState(false)
   const base = useRef<{ t: number; e: number } | null>(null)
   const lastPhase = useRef(-1)
-  const [voice, setVoice] = useState(() => { try { return localStorage.getItem('forge-cardio-voice') === '1' } catch { return false } })
-  const toggleVoice = () => { const v = !voice; setVoice(v); try { localStorage.setItem('forge-cardio-voice', v ? '1' : '0') } catch { /* sem storage */ } unlockAudio({ sound: true, voice: v }) }
+  const voice = false // narração desativada por enquanto
 
   useEffect(() => {
     if (!running) return
@@ -138,7 +137,6 @@ export function CardioRunner({ c, done, onFinish }: { c: CardioPlan; done: boole
         <button className="btn primary spacer" onClick={() => { unlockAudio({ sound: true, voice }); if (!running && elapsed === 0) { sfx.go(); say(`${ps[0].label}${ps[0].intensity ? `, ${ps[0].intensity}` : ''}`); lastPhase.current = 0 } setRunning(!running) }}>
           {running ? '❚❚ Pausar' : elapsed > 0 ? '▶ Retomar' : `▶ Iniciar · ${cardioSummary(c).split(' · ')[0]}`}
         </button>
-        <button className={'btn' + (voice ? '' : ' ghost')} onClick={toggleVoice} aria-label={voice ? 'Desligar voz' : 'Ligar voz'} title="A voz pausa a música no iPhone">{voice ? '🗣️ Voz' : '🔇 Voz'}</button>
         {(running || elapsed > 0) && <button className="btn" onClick={() => { const to = Math.min(total, acc + ph.sec); base.current = { t: Date.now(), e: to }; setElapsed(to) }}>Pular fase</button>}
       </div>
       <button className="btn ok block guided-done" onClick={() => { setRunning(false); onFinish(Math.max(1, Math.round(elapsed / 60)) || c.totalMin) }}>

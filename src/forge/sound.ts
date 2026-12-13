@@ -48,8 +48,11 @@ export const sfx = {
   },
 }
 
+/** Narração desativada por enquanto: a voz do sistema pausa a música no iPhone */
+const VOICE_ENABLED = false
+
 export function say(text: string) {
-  if (!opts.voice || !('speechSynthesis' in window)) return
+  if (!VOICE_ENABLED || !opts.voice || !('speechSynthesis' in window)) return
   try {
     speechSynthesis.cancel()
     const u = new SpeechSynthesisUtterance(text)
