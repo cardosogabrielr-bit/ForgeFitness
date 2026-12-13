@@ -136,7 +136,7 @@ export function CardioRunner({ c, done, onFinish }: { c: CardioPlan; done: boole
         <button className="btn primary spacer" onClick={() => { if (!running && elapsed === 0) { sfx.go(); say(`${ps[0].label}${ps[0].intensity ? `, ${ps[0].intensity}` : ''}`); lastPhase.current = 0 } setRunning(!running) }}>
           {running ? '❚❚ Pausar' : elapsed > 0 ? '▶ Retomar' : `▶ Iniciar · ${cardioSummary(c).split(' · ')[0]}`}
         </button>
-        {(running || elapsed > 0) && <button className="btn" onClick={() => setElapsed(Math.min(total, acc + ph.sec))}>Pular fase</button>}
+        {(running || elapsed > 0) && <button className="btn" onClick={() => { const to = Math.min(total, acc + ph.sec); base.current = { t: Date.now(), e: to }; setElapsed(to) }}>Pular fase</button>}
       </div>
       <button className="btn ok block guided-done" onClick={() => { setRunning(false); onFinish(Math.max(1, Math.round(elapsed / 60)) || c.totalMin) }}>
         ✓ Concluir cardio{elapsed > 0 ? ` (${Math.max(1, Math.round(elapsed / 60))} min)` : ''}
