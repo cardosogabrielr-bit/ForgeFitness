@@ -164,7 +164,7 @@ export function ExerciseVideo({ ex }: { ex: Exercise }) {
   }, [open, start])
   if (!ex.videoUrl) return null
   const embed = youtubeEmbed(ex.videoUrl)
-  const label = <><Icon.play /> Ver no vídeo{ex.videoTime ? ` (${ex.videoTime})` : ''}{ex.source ? ` · ${ex.source}` : ''}</>
+  const label = <><Icon.play /> Ver no vídeo{ex.videoTime ? ` (${ex.videoTime})` : ''}</>
   if (!embed) return <a className="btn sm" href={ex.videoUrl} target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start' }}>{label}</a>
   return (
     <>

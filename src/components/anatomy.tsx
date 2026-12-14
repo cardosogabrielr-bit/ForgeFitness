@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Exercise, Muscle } from '../db'
 import { machineById, MACHINES } from '../data/maquinas'
 import FOTOS from '../data/fotos.json'
@@ -69,15 +69,10 @@ export function MuscleMap({ main, extra = [], cue, female, lombar }: { main: Mus
   if (lombar) (main === 'Costas' ? mainS : extraS).add('lower-back')
   // Cardio: destaca o corpo todo de leve (pernas trabalham mais)
   if (cardio) ['quadriceps', 'hamstring', 'calves', 'gluteal'].forEach((x) => extraS.add(x))
-  const [fem, setFem] = useState(!!female)
-  useEffect(() => setFem(!!female), [female])
-  const g = fem ? 'female' : 'male'
+  const g = female ? 'female' : 'male' // corpo de acordo com o sexo do perfil
   return (
     <div className="muscle-map">
-      <div className="mm-switch" role="group" aria-label="Corpo">
-        <button className={!fem ? 'on' : ''} onClick={() => setFem(false)}>Masculino</button>
-        <button className={fem ? 'on' : ''} onClick={() => setFem(true)}>Feminino</button>
-      </div>
+
       <div className="mm-figs">
         <Figure view={`${g}_front` as View} main={mainS} extra={extraS} label="Frente" />
         <Figure view={`${g}_back` as View} main={mainS} extra={extraS} label="Costas" />

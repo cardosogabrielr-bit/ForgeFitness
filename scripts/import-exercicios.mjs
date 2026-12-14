@@ -3,6 +3,7 @@
 //      e rode:  npm run importar
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { limparDica } from './limpar-citacoes.mjs'
 
 function parseCSV(text) {
   const rows = []; let row = []; let cell = ''; let q = false
@@ -98,9 +99,7 @@ const catalog = rows.map((r) => {
     tier: tier || undefined,
     highlight: r.Destaque_Regiao && r.Destaque_Regiao !== 'Não' ? r.Destaque_Regiao : undefined,
     pattern: r.Padrao_Movimento || undefined,
-    tips: r.Dicas_Execucao_Biomecanica || undefined,
-    source: r.Fonte_Criador || undefined,
-    videoTitle: v?.Titulo_Video,
+    tips: limparDica(r.Dicas_Execucao_Biomecanica) || undefined, // sem citar criadores: só o link do vídeo
     videoUrl,
     videoTime: r.Timestamp_Video || undefined,
   }
