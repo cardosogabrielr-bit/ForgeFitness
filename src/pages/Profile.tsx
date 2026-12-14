@@ -16,7 +16,7 @@ import { useConsent } from '../components/ConsentBanner'
 import { analyticsAvailable, setConsent } from '../cloud/analytics'
 import { useGame, useProfile } from '../hooks'
 import { SEXES } from '../options'
-import { fmtDate, Icon, Modal } from '../ui'
+import { Ico, fmtDate, Icon, Modal } from '../ui'
 
 const tooltipStyle = { background: '#222733', border: '1px solid #2c3240', borderRadius: 10, color: '#eef0f4' }
 const num = (v: string) => (v === '' ? undefined : Number(v.replace(',', '.')))
@@ -95,7 +95,7 @@ function ProfileInner({ initial }: { initial: P }) {
 
 
       {(PREMIUM_SALES || premium) && <div className="card click row" onClick={() => nav('/premium')} style={premium ? { borderColor: 'var(--accent)' } : undefined}>
-        <span style={{ fontSize: '1.5rem' }}>👑</span>
+        <Ico n="crown" />
         <div className="spacer">
           <strong>{premium ? 'Você é Premium' : 'FORGE Premium'}</strong>
           <div className="small muted">{premium ? (premium.ate > Date.UTC(2099, 0, 1) ? 'Sem prazo' : `Válido até ${new Date(premium.ate).toLocaleDateString('pt-BR')}`) : 'Sem anúncios, IA sem vídeos e selo no ranking'}</div>
@@ -104,7 +104,7 @@ function ProfileInner({ initial }: { initial: P }) {
       </div>}
 
       {/* Corpo */}
-      <Drawer title="⚖️ Corpo e medidas" sub="Peso, IMC, meta e medidas" open>
+      <Drawer title="Corpo e medidas" sub="Peso, IMC, meta e medidas" open>
       <div className="grid-stats">
         <div className="stat"><div className="v">{last?.weight ? `${last.weight} kg` : '—'}</div><div className="l">Peso atual</div></div>
         <div className="stat">
@@ -113,7 +113,7 @@ function ProfileInner({ initial }: { initial: P }) {
         </div>
         <div className="stat"><div className="v">{imc ? imc.toFixed(1) : '—'}</div><div className="l">IMC{imc ? ` · ${bmiLabel(imc)}` : ''}</div></div>
         <div className="stat">
-          <div className="v">{toGoal !== undefined ? (Math.abs(toGoal) < 0.1 ? '🎯' : `${Math.abs(toGoal).toFixed(1)} kg`) : '—'}</div>
+          <div className="v">{toGoal !== undefined ? (Math.abs(toGoal) < 0.1 ? 'Na meta' : `${Math.abs(toGoal).toFixed(1)} kg`) : '—'}</div>
           <div className="l">{toGoal === undefined ? 'Meta de peso' : Math.abs(toGoal) < 0.1 ? 'Meta atingida!' : toGoal < 0 ? `A perder até ${p.weightGoal} kg` : `A ganhar até ${p.weightGoal} kg`}</div>
         </div>
       </div>
@@ -155,7 +155,7 @@ function ProfileInner({ initial }: { initial: P }) {
       </Drawer>
 
       {/* Dados pessoais */}
-      <Drawer title="👤 Dados pessoais" sub="Nome, sexo, nascimento e altura">
+      <Drawer title="Dados pessoais" sub="Nome, sexo, nascimento e altura">
       <div className="stack">
         <label className="field">Nome
           <input className="input" defaultValue={p.name} onBlur={(e) => set('name', e.target.value.trim())} />
@@ -174,13 +174,13 @@ function ProfileInner({ initial }: { initial: P }) {
       </Drawer>
 
       {/* Objetivos */}
-      <Drawer title="🎯 Objetivos" sub="Metas, prazo, motivação e preferências">
+      <Drawer title="Objetivos" sub="Metas, prazo, motivação e preferências">
         <GoalsDetailEditor h={health} set={(patch) => set('health', { ...health, ...patch })}
           weightGoal={p.weightGoal} setWeightGoal={(v) => set('weightGoal', v)} focus={p.focus} setFocus={(v) => set('focus', v)} />
       </Drawer>
 
       {/* Saúde */}
-      <Drawer title="🩹 Saúde, lesões e dores" sub={health.injuries.length ? `${health.injuries.length} região(ões) informada(s)` : 'Ajuda a IA a montar treinos seguros'}>
+      <Drawer title="Saúde, lesões e dores" sub={health.injuries.length ? `${health.injuries.length} região(ões) informada(s)` : 'Ajuda a IA a montar treinos seguros'}>
         <InjuriesEditor value={health.injuries} onChange={(v) => set('health', { ...health, injuries: v })} />
         <h3 style={{ margin: '8px 0 0' }}>Prontidão para o exercício</h3>
         <ParqEditor value={health.parq} onChange={(v) => set('health', { ...health, parq: v })} />
@@ -188,12 +188,12 @@ function ProfileInner({ initial }: { initial: P }) {
       </Drawer>
 
       {/* Treino */}
-      <Drawer title="🏋️ Treino e academia" sub="Rotina, local, equipamentos e máquinas">
+      <Drawer title="Treino e academia" sub="Rotina, local, equipamentos e máquinas">
       <div className="stack">
         <TrainingFields p={p} set={set} />
         <div className="row wrap">
-          <button className="btn primary" onClick={() => nav('/academia/passeio')}>🚶 {p.gymTourAt ? 'Refazer o passeio pela academia' : 'Fazer o passeio pela academia'}</button>
-          <button className="btn" onClick={() => setMachines(true)}>🏋️ Máquinas ({gymCount})</button>
+          <button className="btn primary" onClick={() => nav('/academia/passeio')}><Ico n="walk" />{p.gymTourAt ? 'Refazer o passeio pela academia' : 'Fazer o passeio pela academia'}</button>
+          <button className="btn" onClick={() => setMachines(true)}><Ico n="gym" />Máquinas ({gymCount})</button>
         </div>
         {p.gymTourAt && <p className="small muted" style={{ margin: 0 }}>{p.gymName ? `${p.gymName} · ` : ''}mapeada em {new Date(p.gymTourAt).toLocaleDateString('pt-BR')}</p>}
         <p className="small muted" style={{ margin: 0 }}>Essas informações orientam a IA e definem sua meta semanal na aba Evolução.</p>
@@ -202,7 +202,7 @@ function ProfileInner({ initial }: { initial: P }) {
       </Drawer>
 
       {/* Dados */}
-      <Drawer title="💾 Seus dados" sub="Backup, privacidade e boas-vindas">
+      <Drawer title="Seus dados" sub="Backup, privacidade e boas-vindas">
       <div className="stack">
         <p className="small muted" style={{ margin: 0 }}>
           Os dados ficam salvos neste aparelho e, se você entrou na conta, também na nuvem. O backup é uma cópia extra em arquivo.
@@ -225,7 +225,7 @@ function ProfileInner({ initial }: { initial: P }) {
       {machines && <GymMachinesPicker onClose={() => setMachines(false)} />}
       {logging && <LogForm log={logging === 'new' ? null : logging} last={last} onClose={() => setLogging(null)} />}
       {premSt?.admin && (
-        <button className="btn block" style={{ marginTop: 16 }} onClick={() => nav('/admin')}>🛠️ Painel admin</button>
+        <button className="btn block" style={{ marginTop: 16 }} onClick={() => nav('/admin')}><Ico n="admin" />Painel admin</button>
       )}
 
       <p className="small muted" style={{ textAlign: 'center', margin: '24px 0 8px' }}>FORGE · versão {BUILD_ID.slice(0, 7)}</p>

@@ -4,7 +4,7 @@ import { getProfile, saveProfile } from '../db'
 import {
   DUMBBELL_MAX, equipmentFromGym, FREE_ITEMS, freeById, LOAD_LABEL, machineById, TOUR_ZONES,
 } from '../data/maquinas'
-import { Icon } from '../ui'
+import { Ico, Icon } from '../ui'
 
 /* Passeio pela academia: o aluno anda pelas áreas e marca o que existe. */
 
@@ -57,7 +57,7 @@ export default function GymTour() {
         <div className="row" style={{ marginBottom: 12 }}>
           <button className="btn ghost sm" onClick={() => nav(-1)}><Icon.back /> Voltar</button>
         </div>
-        <div className="tour-hero">🚶</div>
+        <Ico n="walk" />
         <h1>Passeio pela academia</h1>
         <p className="muted">Ande pela sua academia e marque o que encontrar em cada área. Leva uns 3 minutos e deixa a IA e as sugestões do app alinhadas com o que você tem de verdade.</p>
         <label className="field" style={{ marginTop: 8 }}>Nome da academia (opcional)
@@ -76,7 +76,7 @@ export default function GymTour() {
   if (summary) {
     return (
       <div className="tour">
-        <div className="tour-hero">🏁</div>
+        <Ico n="finish" />
         <h1>{gymName.trim() || 'Sua academia'} mapeada!</h1>
         <div className="forge-stakes" style={{ margin: '12px 0' }}>
           <div><strong>{machines.length}</strong><span>máquinas</span></div>
@@ -103,7 +103,7 @@ export default function GymTour() {
             </div>
           )
         })}
-        <button className="btn primary block forge-ignite" onClick={() => save('/fichas/ia')}>✨ Salvar e montar ficha com IA</button>
+        <button className="btn primary block forge-ignite" onClick={() => save('/fichas/ia')}><Ico n="ai" />Salvar e montar ficha com IA</button>
         <button className="btn block" style={{ marginTop: 10 }} onClick={() => save('/perfil')}>Salvar minha academia</button>
       </div>
     )

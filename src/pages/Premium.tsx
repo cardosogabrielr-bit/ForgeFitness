@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCloud } from '../components/account'
 import { cancelPremium, refreshPremium, subscribe, usePremium, verifyPremium } from '../cloud/premium'
-import { Icon } from '../ui'
+import { Ico, Icon } from '../ui'
 
 const BENEFITS = [
-  ['🚫', 'Sem anúncios', 'Nada de banner nem tela cheia depois do treino.'],
-  ['✨', 'IA sem vídeos', 'Até 10 fichas com IA por mês, na hora.'],
-  ['👑', 'Selo no ranking', 'Coroa ao lado do seu apelido.'],
-  ['📊', 'Estatísticas avançadas', 'Análises extras da sua evolução (em breve).'],
+  ['block', 'Sem anúncios', 'Nada de banner nem tela cheia depois do treino.'],
+  ['ai', 'IA sem vídeos', 'Até 10 fichas com IA por mês, na hora.'],
+  ['crown', 'Selo no ranking', 'Coroa ao lado do seu apelido.'],
+  ['stats', 'Estatísticas avançadas', 'Análises extras da sua evolução (em breve).'],
 ]
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -41,11 +41,11 @@ export default function Premium() {
   return (
     <div className="stack" style={{ gap: 14 }}>
       <div className="row"><button className="btn ghost sm" onClick={() => nav(-1)}><Icon.back /> Voltar</button></div>
-      <h1 style={{ margin: 0 }}>👑 FORGE Premium</h1>
+      <h1 style={{ margin: 0 }}><Ico n="crown" />FORGE Premium</h1>
 
       {ativo ? (
         <div className="card stack" style={{ borderColor: 'var(--accent)', gap: 8 }}>
-          <strong>Você é Premium 🎉</strong>
+          <strong>Você é Premium <Ico n="party" /></strong>
           <div className="small muted">
             {st?.plano === 'cortesia' ? 'Premium de cortesia' : `Plano ${st?.plano ?? '—'}`} · {st!.ate > Date.UTC(2099, 0, 1) ? 'sem prazo' : `válido até ${new Date(st!.ate).toLocaleDateString('pt-BR')}`}
             {st?.status === 'cancelled' ? ' · assinatura cancelada (não renova)' : st?.status === 'authorized' ? ' · renova automaticamente' : ''}
@@ -58,13 +58,13 @@ export default function Premium() {
           )}
         </div>
       ) : retorno ? (
-        <div className="card">⏳ Confirmando seu pagamento com o Mercado Pago… <button className="btn ghost sm" onClick={() => run('v', verifyPremium)}>{busy === 'v' ? '…' : 'Verificar de novo'}</button></div>
+        <div className="card"><Ico n="wait" />Confirmando seu pagamento com o Mercado Pago… <button className="btn ghost sm" onClick={() => run('v', verifyPremium)}>{busy === 'v' ? '…' : 'Verificar de novo'}</button></div>
       ) : null}
 
       <div className="card stack" style={{ gap: 12 }}>
         {BENEFITS.map(([i, t, d]) => (
           <div key={t} className="row" style={{ alignItems: 'flex-start', gap: 10 }}>
-            <span style={{ fontSize: '1.4rem' }}>{i}</span>
+            <Ico n={i} />
             <div><strong>{t}</strong><div className="small muted">{d}</div></div>
           </div>
         ))}

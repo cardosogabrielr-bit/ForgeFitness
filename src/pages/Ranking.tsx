@@ -4,10 +4,10 @@ import { saveProfile } from '../db'
 import { useGame, useProfile } from '../hooks'
 import { useCloud } from '../components/account'
 import { fetchRanking, leaveRanking, pushRanking, type RankResp, type RankTipo } from '../cloud/ranking'
-import { Icon, initials } from '../ui'
+import { Ico, Icon, initials } from '../ui'
 
 const TABS: { id: RankTipo; label: string }[] = [
-  { id: 'total', label: 'Nível total' }, { id: 'for', label: '💪 FOR' }, { id: 'vig', label: '🫁 VIG' }, { id: 'semana', label: 'Semana' },
+  { id: 'total', label: 'Nível total' }, { id: 'for', label: 'FOR' }, { id: 'vig', label: 'VIG' }, { id: 'semana', label: 'Semana' },
 ]
 const MEDAL = ['🥇', '🥈', '🥉']
 
@@ -56,7 +56,7 @@ export default function Ranking() {
   return (
     <div className="stack" style={{ gap: 14 }}>
       <div className="row"><button className="btn ghost sm" onClick={() => nav(-1)}><Icon.back /> Voltar</button></div>
-      <h1 style={{ margin: 0 }}>🏆 Ranking</h1>
+      <h1 style={{ margin: 0 }}><Ico n="trophy" />Ranking</h1>
 
       {!signed ? (
         <div className="card">Entre na sua conta (Perfil) para ver e participar do ranking.</div>
@@ -91,7 +91,7 @@ export default function Ranking() {
                   <div key={i} className="list-item" style={x.eu ? { borderColor: 'var(--accent)' } : undefined}>
                     <span style={{ width: 30, textAlign: 'center', fontWeight: 800 }}>{MEDAL[i] ?? i + 1}</span>
                     <span className="avatar-sm">{initials(x.nome)}</span>
-                    <div className="spacer" style={{ minWidth: 0, fontWeight: 700 }}>{x.nome}{x.premium ? ' 👑' : ''}{x.eu ? ' (você)' : ''}</div>
+                    <div className="spacer" style={{ minWidth: 0, fontWeight: 700 }}>{x.nome}{x.premium && <span className="tag accent" style={{ marginLeft: 6, fontSize: '.65rem' }}>PREMIUM</span>}{x.eu ? ' (você)' : ''}</div>
                     <div style={{ textAlign: 'right' }}>{val(x)}</div>
                   </div>
                 ))}

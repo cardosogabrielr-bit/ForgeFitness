@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useProfile } from '../hooks'
 import { CATS, linksOf, RECS, storeLabel, type Rec } from '../data/recomendacoes'
 import { track } from '../cloud/analytics'
-import { Icon } from '../ui'
+import { Ico, Icon } from '../ui'
 
 /** Produtos que combinam com o objetivo e as lesões/dores do perfil */
 function forYou(recs: Rec[], keys: string[]) {
@@ -42,8 +42,8 @@ export default function Recommendations() {
   return (
     <div className="stack" style={{ gap: 14 }}>
       <div className="row"><button className="btn ghost sm" onClick={() => nav(-1)}><Icon.back /> Voltar</button></div>
-      <h1 style={{ margin: 0 }}>🛒 Recomendados</h1>
-      <p className="small muted" style={{ margin: 0 }}>Itens que ajudam no treino, escolhidos pelo FORGE. Alguns links são de afiliado: se você comprar, o FORGE pode receber uma comissão, sem custo extra para você. Isso ajuda a manter o app grátis. 💪</p>
+      <h1 style={{ margin: 0 }}><Ico n="cart" />Recomendados</h1>
+      <p className="small muted" style={{ margin: 0 }}>Itens que ajudam no treino, escolhidos pelo FORGE. Alguns links são de afiliado: se você comprar, o FORGE pode receber uma comissão, sem custo extra para você. Isso ajuda a manter o app grátis. <Ico n="strength" /></p>
 
       {mine.length > 0 && cat === 'Todos' && (
         <>

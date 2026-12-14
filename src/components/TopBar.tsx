@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useGame, useProfile } from '../hooks'
 import { useCloud } from './account'
 import { useFreeAi } from './FreeAi'
-import { Modal } from '../ui'
+import { Ico, Modal , Icon } from '../ui'
 
 /* ---------- Mensagens (caixa de entrada local) ---------- */
 
@@ -11,11 +11,11 @@ interface Msg { id: string; icon: string; title: string; text: string; to?: stri
 
 // Novidades do app (ids fixos: cada uma aparece como nova uma vez)
 const NEWS: Msg[] = [
-  { id: 'news-cardio', icon: '🏃', title: 'Cardio por tempo e intensidade', text: 'Esteira, bike e cia. agora têm intervalos com cronômetro e voz no treino guiado.', to: '/fichas' },
-  { id: 'news-onboarding', icon: '🩹', title: 'Lesões, dores e objetivos', text: 'Conte no Perfil o que incomoda: a IA evita os movimentos que pioram.', to: '/perfil' },
-  { id: 'news-recomendados', icon: '🛒', title: 'Recomendados', text: 'Acessórios, suplementos e itens de cardio que ajudam no seu treino.', to: '/recomendados' },
-  { id: 'news-ranking', icon: '🏆', title: 'Ranking de usuários', text: 'Compare seu nível total, Força, Fôlego e o XP da semana. Participe com um apelido.', to: '/ranking' },
-  { id: 'news-niveis', icon: '⚔️', title: 'Níveis 1 a 99', text: 'A evolução agora segue a curva clássica do RuneScape. Rumo ao 99!', to: '/evolucao' },
+  { id: 'news-cardio', icon: 'run', title: 'Cardio por tempo e intensidade', text: 'Esteira, bike e cia. agora têm intervalos com cronômetro e voz no treino guiado.', to: '/fichas' },
+  { id: 'news-onboarding', icon: 'health', title: 'Lesões, dores e objetivos', text: 'Conte no Perfil o que incomoda: a IA evita os movimentos que pioram.', to: '/perfil' },
+  { id: 'news-recomendados', icon: 'cart', title: 'Recomendados', text: 'Acessórios, suplementos e itens de cardio que ajudam no seu treino.', to: '/recomendados' },
+  { id: 'news-ranking', icon: 'trophy', title: 'Ranking de usuários', text: 'Compare seu nível total, Força, Fôlego e o XP da semana. Participe com um apelido.', to: '/ranking' },
+  { id: 'news-niveis', icon: 'swords', title: 'Níveis 1 a 99', text: 'A evolução agora segue a curva clássica do RuneScape. Rumo ao 99!', to: '/evolucao' },
 ]
 
 const SEEN_KEY = 'forge-inbox-seen'
@@ -39,14 +39,14 @@ function useInbox() {
   const msgs = useMemo(() => {
     const out: Msg[] = []
     if (st && !st.admin) {
-      if (st.gratis) out.push({ id: 'ia-gratis', icon: '🎁', title: 'Sua 1ª ficha com IA é grátis', text: 'Monte agora, sem vídeos.', to: '/fichas/ia', highlight: true })
-      else if (st.podeGerar) out.push({ id: `ia-liberada-${st.terminaEm ?? 0}-${st.fichas}`, icon: '✅', title: 'Próxima ficha com IA liberada', text: 'Você completou os vídeos. Toque para montar.', to: '/fichas/ia', highlight: true })
+      if (st.gratis) out.push({ id: 'ia-gratis', icon: 'gift', title: 'Sua 1ª ficha com IA é grátis', text: 'Monte agora, sem vídeos.', to: '/fichas/ia', highlight: true })
+      else if (st.podeGerar) out.push({ id: `ia-liberada-${st.terminaEm ?? 0}-${st.fichas}`, icon: 'check', title: 'Próxima ficha com IA liberada', text: 'Você completou os vídeos. Toque para montar.', to: '/fichas/ia', highlight: true })
     }
     if (game) {
       const falta = game.goal - game.week.thisWeekCount
       const semana = new Date(); semana.setHours(0, 0, 0, 0); semana.setDate(semana.getDate() - semana.getDay())
-      if (falta > 0) out.push({ id: `meta-${semana.getTime()}-${game.week.thisWeekCount}`, icon: '🎯', title: `Faltam ${falta} treino(s) para a meta da semana`, text: `${game.week.thisWeekCount} de ${game.goal} feitos.`, to: '/' })
-      else out.push({ id: `meta-ok-${semana.getTime()}`, icon: '🔥', title: 'Meta da semana batida!', text: `${game.week.thisWeekCount} treinos. Mantenha a sequência.`, to: '/evolucao' })
+      if (falta > 0) out.push({ id: `meta-${semana.getTime()}-${game.week.thisWeekCount}`, icon: 'target', title: `Faltam ${falta} treino(s) para a meta da semana`, text: `${game.week.thisWeekCount} de ${game.goal} feitos.`, to: '/' })
+      else out.push({ id: `meta-ok-${semana.getTime()}`, icon: 'fire', title: 'Meta da semana batida!', text: `${game.week.thisWeekCount} treinos. Mantenha a sequência.`, to: '/evolucao' })
     }
     return [...out, ...NEWS]
   }, [st, game])
@@ -85,7 +85,7 @@ export function TopBar() {
       <div className="topbar-row">
         <h1 className="topbar-title">{title}</h1>
         <button className="topbar-btn" aria-label={`Mensagens${unread.length ? ` (${unread.length} novas)` : ''}`} onClick={() => setOpen(true)}>
-          🔔{unread.length > 0 && <span className="topbar-dot" />}
+          <Icon.bell />{unread.length > 0 && <span className="topbar-dot" />}
         </button>
         <button className="topbar-btn avatar-btn" aria-label="Perfil" onClick={() => nav('/perfil')}>
           {cloud.user?.photo ? <img src={cloud.user.photo} alt="" referrerPolicy="no-referrer" /> : initial}
@@ -93,7 +93,7 @@ export function TopBar() {
       </div>
       {pill && (
         <button className="topbar-pill" onClick={() => { seenStore.add([pill.id]); if (pill.to) nav(pill.to) }}>
-          <span>{pill.icon}</span><span className="spacer">{pill.title}</span><span aria-hidden>›</span>
+          <Ico n={pill.icon} /><span className="spacer">{pill.title}</span><span aria-hidden>›</span>
         </button>
       )}
       {open && (
@@ -101,7 +101,7 @@ export function TopBar() {
           <div className="list">
             {msgs.map((m) => (
               <button key={m.id} className="list-item pick inbox-item" onClick={() => { seenStore.add(msgs.map((x) => x.id)); setOpen(false); if (m.to) nav(m.to) }}>
-                <div className="invite-icon">{m.icon}</div>
+                <Ico n={m.icon} />
                 <div className="spacer" style={{ textAlign: 'left' }}>
                   <div style={{ fontWeight: 700 }}>{m.title}{!seen.has(m.id) && <span className="new-tag">novo</span>}</div>
                   <div className="small muted">{m.text}</div>

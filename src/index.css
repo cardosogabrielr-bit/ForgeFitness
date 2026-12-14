@@ -495,3 +495,5 @@ details.drawer[open] .drawer-chev { transform: rotate(90deg); color: var(--accen
 .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
 .kpi-v { font-size: 1.6rem; font-weight: 900; line-height: 1.2; }
+/* Ícones reservados: invisíveis até ganharem um desenho (ver Ico em ui.tsx) */
+.ico { display: inline-block; width: 0; height: 1em; overflow: hidden; vertical-align: -0.15em; }

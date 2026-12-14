@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { db, DEFAULT_FORGE, startSession, type ForgeConfig } from '../db'
 import { Choice } from '../components/fields'
 import { XP } from '../gamification'
-import { Icon, useExerciseMap } from '../ui'
+import { Ico, Icon, useExerciseMap } from '../ui'
 import { keepAwake, say, unlockAudio } from './sound'
 import { track } from '../cloud/analytics'
 
@@ -112,7 +112,7 @@ export default function ForgeSetup() {
       </div>
 
       <button className="btn primary block forge-ignite" disabled={!workout.items.length} onClick={ignite}>
-        🔥 Acender a forja
+        <Ico n="fire" />Acender a forja
       </button>
     </div>
   )

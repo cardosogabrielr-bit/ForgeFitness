@@ -35,7 +35,7 @@ export function AdminPanel() {
       <div className="row wrap" style={{ gap: 6 }}>
         {PRAZOS.map((p, i) => <button key={p.label} className={'chip' + (i === prazo ? ' on' : '')} onClick={() => setPrazo(i)}>{p.label}</button>)}
       </div>
-      <button className="btn primary" disabled={busy} onClick={grant}>{busy ? '…' : '👑 Dar Premium'}</button>
+      <button className="btn primary" disabled={busy} onClick={grant}>{busy ? '…' : 'Dar Premium'}</button>
       {msg && <div className="small" style={{ color: msg.ok ? 'var(--ok)' : 'var(--danger)' }}>{msg.t}</div>}
 
       <strong style={{ marginTop: 6 }}>Cortesias ({lista?.length ?? '…'})</strong>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Ico } from '../ui'
 import { useNavigate } from 'react-router-dom'
 import { PREMIUM_SALES } from '../cloud/premium'
 import { freeStatus, type FreeStatus } from '../ai'
@@ -49,20 +50,20 @@ export function FreeAiCard({ onStatus }: { onStatus: (s: FreeStatus | null) => v
 
   if (!uid) return (
     <div className="card stack">
-      <h3>✨ IA do FORGE</h3>
+      <h3><Ico n="ai" />IA do FORGE</h3>
       <p className="small muted" style={{ margin: 0 }}>Entre na sua conta (Perfil) para montar fichas com IA. <strong>A primeira é grátis.</strong></p>
     </div>
   )
   if (st?.admin) return null
   if (st?.premium) return (
     <div className="card stack" style={{ borderColor: 'var(--accent)' }}>
-      <h3 style={{ margin: 0 }}>👑 Premium: IA sem vídeos</h3>
+      <h3 style={{ margin: 0 }}><Ico n="crown" />Premium: IA sem vídeos</h3>
       <p className="small muted" style={{ margin: 0 }}>{st.limite ? 'Você usou as 10 fichas com IA dos últimos 30 dias.' : `Restam ${st.premiumRestantes ?? 0} ficha(s) com IA nos próximos 30 dias.`}</p>
     </div>
   )
   if (st?.gratis) return (
     <div className="card stack" style={{ borderColor: 'var(--ok)' }}>
-      <h3 style={{ margin: 0 }}>🎁 Sua primeira ficha com IA é grátis</h3>
+      <h3 style={{ margin: 0 }}><Ico n="gift" />Sua primeira ficha com IA é grátis</h3>
       <p className="small muted" style={{ margin: 0 }}>
         Monte agora, sem vídeos. Depois, a <strong>próxima ficha</strong> é liberada com <strong>5 vídeos curtos em até 15 dias</strong>
         {rewardedAvailable ? ' — 1 a cada 3 dias, no seu ritmo.' : ' no app Android.'}
@@ -71,9 +72,9 @@ export function FreeAiCard({ onStatus }: { onStatus: (s: FreeStatus | null) => v
   )
   if (st && !rewardedAvailable) return (
     <div className="card stack">
-      <h3>🎬 Próxima ficha</h3>
+      <h3><Ico n="video" />Próxima ficha</h3>
       <p className="small muted" style={{ margin: 0 }}>A próxima ficha com IA é liberada assistindo a vídeos no app FORGE para Android.</p>
-      {PREMIUM_SALES && <button className="btn primary" onClick={() => nav('/premium')}>👑 Conhecer o Premium</button>}
+      {PREMIUM_SALES && <button className="btn primary" onClick={() => nav('/premium')}><Ico n="crown" />Conhecer o Premium</button>}
     </div>
   )
 
@@ -81,7 +82,7 @@ export function FreeAiCard({ onStatus }: { onStatus: (s: FreeStatus | null) => v
   return (
     <div className="card stack" style={{ borderColor: 'var(--accent)' }}>
       <div className="row">
-        <h3 style={{ margin: 0 }}>🎬 Próxima ficha com IA</h3>
+        <h3 style={{ margin: 0 }}><Ico n="video" />Próxima ficha com IA</h3>
         <div className="spacer" />
         <button className="btn ghost sm" onClick={refresh} disabled={!!busy}>Atualizar</button>
       </div>
@@ -99,7 +100,7 @@ export function FreeAiCard({ onStatus }: { onStatus: (s: FreeStatus | null) => v
           <div className="row small">
             <strong>{Math.min(st.videos, st.custo)}/{st.custo} vídeos</strong>
             <div className="spacer" />
-            {st.podeGerar && <span className="tag accent">✅ Ficha liberada</span>}
+            {st.podeGerar && <span className="tag accent"><Ico n="check" />Ficha liberada</span>}
           </div>
           {!st.podeGerar && (
             <button className="btn primary block" style={{ minHeight: 48 }} disabled={!!busy} onClick={watch}>
@@ -120,7 +121,7 @@ export function FreeAiInvite() {
   if (!rewardedAvailable || !uid || !st || st.admin || st.premium || st.limite) return null
   if (st.gratis) return (
     <button className="card invite" onClick={() => nav('/fichas/ia')}>
-      <div className="invite-icon">🎁</div>
+      <Ico n="gift" />
       <div className="spacer" style={{ textAlign: 'left' }}>
         <div style={{ fontWeight: 800 }}>Sua primeira ficha com IA é grátis</div>
         <div className="small muted">Toque para montar agora</div>
@@ -129,7 +130,7 @@ export function FreeAiInvite() {
   )
   if (st.podeGerar) return (
     <button className="card invite" onClick={() => nav('/fichas/ia')}>
-      <div className="invite-icon">✅</div>
+      <Ico n="check" />
       <div className="spacer" style={{ textAlign: 'left' }}>
         <div style={{ fontWeight: 800 }}>Sua próxima ficha com IA está liberada</div>
         <div className="small muted">Toque para montar</div>
@@ -141,7 +142,7 @@ export function FreeAiInvite() {
   const due = Date.now() - last >= cadencia(st) * 86400000 * 0.9 || st.videos === 0
   return (
     <div className="card invite">
-      <div className="invite-icon">🎬</div>
+      <Ico n="video" />
       <div className="spacer" style={{ textAlign: 'left' }}>
         <div style={{ fontWeight: 800 }}>Você viu {st.videos} de {st.custo} vídeos para refazer seu treino</div>
         <div className="progress-bar" style={{ margin: '6px 0' }}><div style={{ width: `${(st.videos / Math.max(1, st.custo)) * 100}%` }} /></div>

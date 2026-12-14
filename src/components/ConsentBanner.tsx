@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { Ico } from '../ui'
 import { analyticsAvailable, consentStore, setConsent } from '../cloud/analytics'
 
 export function useConsent() { return useSyncExternalStore(consentStore.subscribe, consentStore.get) }
@@ -10,7 +11,7 @@ export function ConsentBanner() {
   return (
     <div className="consent" role="dialog" aria-label="Estatísticas de uso">
       <div>
-        <strong>📊 Podemos medir o uso do app?</strong>
+        <strong><Ico n="stats" />Podemos medir o uso do app?</strong>
         <p className="small muted" style={{ margin: '4px 0 0' }}>
           O FORGE usa estatísticas anônimas (Google Analytics) para saber quais telas são usadas e melhorar o app.
           Seus treinos, medidas e dados de saúde não são enviados. Dá para mudar depois no Perfil.

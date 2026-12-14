@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { doneSets, sessionVolume } from '../db'
 import { dayKey, startOfWeek } from '../gamification'
 import { useGame } from '../hooks'
-import { fmtDuration, fmtKg } from '../ui'
+import { Ico, fmtDuration, fmtKg } from '../ui'
 import Progress from './Progress'
 
 const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
@@ -74,8 +74,8 @@ function JourneyTab() {
         </div>
         <SkillRow skill="FOR" lv={level} big />
         <SkillRow skill="VIG" lv={g.vig} big />
-        <button className="btn block" style={{ marginTop: 12 }} onClick={() => nav('/ranking')}>🏆 Ver ranking</button>
-        <div className="small muted" style={{ marginTop: 10 }}>💪 Força sobe com musculação · 🫁 Fôlego sobe com cardio (por minuto, com bônus nos estímulos dos intervalados)</div>
+        <button className="btn block" style={{ marginTop: 12 }} onClick={() => nav('/ranking')}><Ico n="trophy" />Ver ranking</button>
+        <div className="small muted" style={{ marginTop: 10 }}><Ico n="strength" />Força sobe com musculação · <Ico n="lungs" />Fôlego sobe com cardio (por minuto, com bônus nos estímulos dos intervalados)</div>
       </div>
 
       {/* Semana */}
@@ -96,7 +96,7 @@ function JourneyTab() {
             })}
           </div>
           <div className="small muted">
-            {week.thisWeekCount >= goal ? 'Meta batida! 🎉' : `Faltam ${goal - week.thisWeekCount} treino${goal - week.thisWeekCount > 1 ? 's' : ''} para bater a meta.`}
+            {week.thisWeekCount >= goal ? 'Meta batida!' : `Faltam ${goal - week.thisWeekCount} treino${goal - week.thisWeekCount > 1 ? 's' : ''} para bater a meta.`}
           </div>
         </div>
         <div className="card streak-card">
@@ -166,7 +166,7 @@ function JourneyTab() {
       </div>
 
       <div className="card small muted">
-        <strong style={{ color: 'var(--text)' }}>Como ganhar XP:</strong> 1.000 por treino concluído · 100 por série (200 no modo FORGE 🔥) · 200 a cada tonelada levantada · 800 por recorde pessoal · bônus de 40% sobre as séries ao completar um treino no modo FORGE.
+        <strong style={{ color: 'var(--text)' }}>Como ganhar XP:</strong> 1.000 por treino concluído · 100 por série (200 no modo FORGE <Ico n="fire" />) · 200 a cada tonelada levantada · 800 por recorde pessoal · bônus de 40% sobre as séries ao completar um treino no modo FORGE.
         A meta semanal ({goal} treinos) pode ser mudada no Perfil.
       </div>
     </div>

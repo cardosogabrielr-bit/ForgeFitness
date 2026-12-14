@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Ico } from '../ui'
 import { cardioSummary, clockSec, fmtSec, PHASE_COLOR, PHASE_NAME, phases, rounds, type CardioPlan } from '../cardio'
 import { Choice } from './fields'
 import { say, sfx, unlockAudio, vibrate } from '../forge/sound'
@@ -23,7 +24,7 @@ export function CardioCard({ c }: { c: CardioPlan }) {
   return (
     <div className="cardio-card">
       <div className="row">
-        <div className="cardio-total">⏱ {c.totalMin} min</div>
+        <div className="cardio-total"><Ico n="timer" />{c.totalMin} min</div>
         <span className="tag">{c.mode === 'intervalado' ? 'Intervalado (HIIT)' : 'Contínuo'}</span>
       </div>
       <Timeline c={c} />
@@ -33,7 +34,7 @@ export function CardioCard({ c }: { c: CardioPlan }) {
           <>
             <Row color={PHASE_COLOR.estimulo} name="Estímulo" time={fmtSec(c.workSec ?? 60)} what={c.workIntensity ?? 'forte'} />
             <Row color={PHASE_COLOR.recuperacao} name="Recuperação" time={fmtSec(c.recSec ?? 60)} what={c.recIntensity ?? 'leve'} />
-            <div className="cardio-cycles">🔁 Alternar {n}× — {fmtSec(c.workSec ?? 60)} forte / {fmtSec(c.recSec ?? 60)} leve</div>
+            <div className="cardio-cycles"><Ico n="repeat" />Alternar {n}× — {fmtSec(c.workSec ?? 60)} forte / {fmtSec(c.recSec ?? 60)} leve</div>
           </>
         ) : (
           <Row color={PHASE_COLOR.continuo} name="Ritmo contínuo" time={`${Math.max(1, c.totalMin - (c.warmupMin ?? 0) - (c.cooldownMin ?? 0))} min`} what={c.intensity ?? 'moderado'} />

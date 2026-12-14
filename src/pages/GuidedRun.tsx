@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { db, DEFAULT_FORGE, doneSets, lastSetsFor, loadSuggestion, sessionVolume, type ForgeConfig, type Session, type SetLog } from '../db'
 import { NumInput } from '../components/fields'
-import { ExerciseInfo, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap } from '../ui'
+import { Ico, ExerciseInfo, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap } from '../ui'
 import { keepAwake, sfx, unlockAudio, vibrate } from '../forge/sound'
 import { SwapModal } from '../components/SwapModal'
 import { CardioRunner } from '../components/cardio'
@@ -153,8 +153,8 @@ export default function GuidedRun() {
       <div className="row forge-top">
         <button className="btn ghost sm" onClick={() => nav('/')}><Icon.back /> Sair</button>
         <div className="spacer" />
-        <span className="forge-chip">⏱ {elapsed}</span>
-        <button className="btn ghost sm" onClick={toForge} title="Continuar este treino no modo FORGE">🔥 FORGE</button>
+        <span className="forge-chip"><Ico n="timer" />{elapsed}</span>
+        <button className="btn ghost sm" onClick={toForge} title="Continuar este treino no modo FORGE"><Ico n="fire" />FORGE</button>
         <button className="btn ghost sm" onClick={() => nav(`/sessao/${s.id}`)} title="Ver como lista"><Icon.list /> Lista</button>
       </div>
       <div className="forge-progress"><div style={{ width: `${(done / totalSets) * 100}%` }} /></div>
@@ -179,7 +179,7 @@ export default function GuidedRun() {
           <TierBadge tier={ex?.tier} />
         </div>
         {setIdx >= 0 && (
-          <button className="btn sm swap-btn" onClick={() => setSwapping(true)}>🔄 Máquina ocupada? Trocar</button>
+          <button className="btn sm swap-btn" onClick={() => setSwapping(true)}><Ico n="swap" />Máquina ocupada? Trocar</button>
         )}
 
         {entry.cardio ? (
@@ -238,10 +238,10 @@ export default function GuidedRun() {
         {suggestion && setIdx >= 0 && !rest && (
           suggestion.kind === 'up' ? (
             <button className="suggest" onClick={applySuggestion}>
-              📈 Você fez {suggestion.reps}+ reps com {suggestion.from.toLocaleString('pt-BR')} kg da última vez. <strong>Tente {suggestion.load.toLocaleString('pt-BR')} kg</strong> · toque para aplicar
+              <Ico n="trend" />Você fez {suggestion.reps}+ reps com {suggestion.from.toLocaleString('pt-BR')} kg da última vez. <strong>Tente {suggestion.load.toLocaleString('pt-BR')} kg</strong> · toque para aplicar
             </button>
           ) : (
-            <div className="suggest hold">🎯 Mantenha {suggestion.load.toLocaleString('pt-BR')} kg até completar {suggestion.reps}+ reps em todas as séries.</div>
+            <div className="suggest hold"><Ico n="target" />Mantenha {suggestion.load.toLocaleString('pt-BR')} kg até completar {suggestion.reps}+ reps em todas as séries.</div>
           )
         )}
 
@@ -271,7 +271,7 @@ export default function GuidedRun() {
       {/* Observações */}
       {(entry.notes || ex) && (
         <div className="card stack" style={{ gap: 10 }}>
-          {entry.notes && <div className="coach-note">📝 <strong>Observação da ficha:</strong> {entry.notes}</div>}
+          {entry.notes && <div className="coach-note"><Ico n="note" /><strong>Observação da ficha:</strong> {entry.notes}</div>}
           {ex && <ExerciseInfo ex={ex} />}
         </div>
       )}

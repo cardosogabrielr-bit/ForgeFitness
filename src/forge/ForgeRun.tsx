@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { db, type ForgePhase, type Session } from '../db'
 import { forgeXp, XP } from '../gamification'
-import { Icon, Modal, useExerciseMap } from '../ui'
+import { Ico, Icon, Modal, useExerciseMap } from '../ui'
 import { keepAwake, say, sfx, unlockAudio, vibrate } from './sound'
 import { track } from '../cloud/analytics'
 
@@ -243,7 +243,7 @@ export default function ForgeRun() {
           <div className="row small muted"><span className="spacer">+ conclusão, volume e recordes no resumo</span></div>
           <div className="row total"><span className="spacer">XP das séries + bônus</span><strong>{(fx.setXp + fx.bonus).toLocaleString('pt-BR')}</strong></div>
         </div>
-        {s.forge!.exits === 0 && <p style={{ textAlign: 'center', margin: 0 }}>🧘 Foco de aço: você não saiu do app nenhuma vez.</p>}
+        {s.forge!.exits === 0 && <p style={{ textAlign: 'center', margin: 0 }}><Ico n="calm" />Foco de aço: você não saiu do app nenhuma vez.</p>}
         <button className="btn primary block forge-ignite" onClick={() => nav(`/sessao/${s.id}`, { replace: true })}>Ver resumo completo</button>
       </div>
     )
@@ -255,8 +255,8 @@ export default function ForgeRun() {
         <button className="btn ghost sm" onClick={abort}><Icon.x /> Encerrar</button>
         <div className="spacer" />
         <button className="btn ghost sm" onClick={() => setPicking(true)}><Icon.list /> Exercícios</button>
-        <span className="forge-chip">⚡ {fx.setXp.toLocaleString('pt-BR')} XP</span>
-        <span className="forge-chip" title="Saídas do app">{s.forge!.exits ? `🚫 ${s.forge!.exits}` : '🧘 0'}</span>
+        <span className="forge-chip"><Ico n="bolt" />{fx.setXp.toLocaleString('pt-BR')} XP</span>
+        <span className="forge-chip" title="Saídas do app">Saídas: {s.forge!.exits}</span>
       </div>
 
       <div className="forge-progress"><div style={{ width: `${(doneCount / totalSets) * 100}%` }} /></div>

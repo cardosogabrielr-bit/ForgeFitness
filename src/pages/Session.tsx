@@ -7,7 +7,7 @@ import { SwapModal } from '../components/SwapModal'
 import { sessionRewards } from '../gamification'
 import { useGame } from '../hooks'
 import { NumInput } from '../components/fields'
-import { ExerciseInfo, ExercisePicker, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap, useRestTimer } from '../ui'
+import { Ico, ExerciseInfo, ExercisePicker, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap, useRestTimer } from '../ui'
 
 export default function SessionPage() {
   const { id } = useParams()
@@ -109,7 +109,7 @@ export default function SessionPage() {
       </div>
       {readOnly && rewards && (
         <div className="card reward" style={{ marginBottom: 16, borderColor: 'var(--accent)' }}>
-          <div className="small muted" style={{ fontWeight: 700 }}>{s.forge ? (s.forge.completed ? '🔥 TREINO FORJADO' : 'MODO FORGE ENCERRADO ANTES DO FIM') : 'TREINO CONCLUÍDO'}</div>
+          <div className="small muted" style={{ fontWeight: 700 }}>{s.forge ? (s.forge.completed ? 'TREINO FORJADO' : 'MODO FORGE ENCERRADO ANTES DO FIM') : 'TREINO CONCLUÍDO'}</div>
           <div className="xp">
             {rewards.xp.total > 0 && <>+{rewards.xp.total.toLocaleString('pt-BR')} <span className="small">XP FOR</span></>}
             {rewards.xp.total > 0 && rewards.xp.cardio > 0 && ' · '}
@@ -118,10 +118,10 @@ export default function SessionPage() {
           <div className="small muted">
             {[rewards.xp.base && `${rewards.xp.base} conclusão`, rewards.xp.sets && `${rewards.xp.sets} séries${rewards.xp.forgeSets ? ` (${rewards.xp.forgeSets} em dobro)` : ''}`, rewards.xp.volume && `${rewards.xp.volume} volume`, rewards.xp.prs && `${rewards.xp.prs} recordes`, rewards.xp.forgeBonus && `${rewards.xp.forgeBonus} bônus FORGE`, rewards.xp.cardioMin && `${rewards.xp.cardioMin} min de cardio`].filter(Boolean).join(' · ')}
           </div>
-          {rewards.levelUp && <div className="tag accent" style={{ marginTop: 10 }}>⬆️ Força subiu para o nível {rewards.level.level} · {rewards.level.rank.name}</div>}
-          {rewards.vigUp && <div className="tag accent" style={{ marginTop: 10 }}>⬆️ Fôlego subiu para o nível {rewards.vig.level} · {rewards.vig.rank.name}</div>}
+          {rewards.levelUp && <div className="tag accent" style={{ marginTop: 10 }}><Ico n="levelup" />Força subiu para o nível {rewards.level.level} · {rewards.level.rank.name}</div>}
+          {rewards.vigUp && <div className="tag accent" style={{ marginTop: 10 }}><Ico n="levelup" />Fôlego subiu para o nível {rewards.vig.level} · {rewards.vig.rank.name}</div>}
           {rewards.xp.prNames.length > 0 && (
-            <div className="small" style={{ marginTop: 10 }}>📈 Recorde em: {rewards.xp.prNames.map((x) => exMap.get(x)?.name).join(', ')}</div>
+            <div className="small" style={{ marginTop: 10 }}><Ico n="trend" />Recorde em: {rewards.xp.prNames.map((x) => exMap.get(x)?.name).join(', ')}</div>
           )}
           {rewards.unlocked.length > 0 && (
             <div className="row wrap" style={{ justifyContent: 'center', marginTop: 12 }}>
@@ -143,7 +143,7 @@ export default function SessionPage() {
                 <h3 className="spacer">{ex?.name ?? 'Exercício removido'}</h3>
                 <TierBadge tier={ex?.tier} />
                 {!readOnly && e.sets.some((x) => !x.done) && (
-                  <button className="btn icon sm ghost" aria-label="Trocar exercício" title="Máquina ocupada? Trocar" onClick={() => setSwapIdx(ei)}>🔄</button>
+                  <button className="btn icon sm ghost" aria-label="Trocar exercício" title="Máquina ocupada? Trocar" onClick={() => setSwapIdx(ei)}><Icon.swap /></button>
                 )}
                 {!readOnly && (
                   <button className="btn icon sm ghost" aria-label="Remover exercício"
@@ -156,9 +156,9 @@ export default function SessionPage() {
               </div>
               {ex && (ex.catalog || ex.notes || ex.settings) && (
                 <details className="how" style={{ marginBottom: 12 }}>
-                  <summary>{ex.settings ? '⚙️ Ajustes e execução ▾' : 'Como executar ▾'}</summary>
+                  <summary>{ex.settings ? 'Ajustes e execução ▾' : 'Como executar ▾'}</summary>
                   <ExerciseInfo ex={ex} />
-                  {ex.catalog && ex.notes && <p className="small" style={{ marginBottom: 0 }}>📝 {ex.notes}</p>}
+                  {ex.catalog && ex.notes && <p className="small" style={{ marginBottom: 0 }}><Ico n="note" />{ex.notes}</p>}
                 </details>
               )}
               {e.cardio && <div style={{ marginBottom: 10 }}><CardioCard c={e.cardio} /></div>}

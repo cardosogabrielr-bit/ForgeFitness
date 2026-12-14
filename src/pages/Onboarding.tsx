@@ -4,7 +4,7 @@ import { db, DEFAULT_PROFILE, getProfile, saveProfile, uid, type Profile } from 
 import { emptyHealth, GoalsDetailEditor, InjuriesEditor, ParqEditor } from '../components/health'
 import { Choice, MultiChoice } from '../components/fields'
 import { DAYS, EQUIP, EXPERIENCE, GOAL_HINT, GOALS, LEVELS, LOCATIONS, MINUTES, SEXES } from '../options'
-import { Icon, Modal } from '../ui'
+import { Ico, Icon, Modal } from '../ui'
 import { LoginPanel, useCloud } from '../components/account'
 import { onboarding, useProfile } from '../hooks'
 
@@ -106,7 +106,7 @@ export default function Onboarding() {
     },
     {
       title: 'Sua rotina',
-      sub: 'Isso vira sua meta semanal: bater a meta mantém sua sequência acesa 🔥',
+      sub: 'Isso vira sua meta semanal: bater a meta mantém sua sequência acesa',
       body: (
         <div className="stack">
           <div className="field">Treinos por semana<Choice options={DAYS} value={d.daysPerWeek} onChange={(v) => set('daysPerWeek', v)} /></div>
@@ -214,10 +214,10 @@ export default function Onboarding() {
           {step === 0 ? (
             <div className="stack" style={{ marginTop: 8 }}>
               <button className="btn primary block" style={{ minHeight: 56 }} onClick={() => { setMode('completo'); setStep(1) }}>
-                🧭 Completo · ~4 min<br /><span className="small" style={{ fontWeight: 500 }}>Inclui lesões, dores, saúde e objetivos detalhados</span>
+                <Ico n="compass" />Completo · ~4 min<br /><span className="small" style={{ fontWeight: 500 }}>Inclui lesões, dores, saúde e objetivos detalhados</span>
               </button>
               <button className="btn block" style={{ minHeight: 52 }} onClick={() => { setMode('rapido'); setStep(1) }}>
-                ⚡ Rápido · ~1 min
+                <Ico n="bolt" />Rápido · ~1 min
               </button>
             </div>
           ) : (
@@ -236,9 +236,9 @@ export default function Onboarding() {
               Meta: {d.daysPerWeek} treinos por semana · {d.goal.toLowerCase()} · nível {d.level.toLowerCase()}.
             </p>
           </div>
-          <button className="btn primary block" style={{ minHeight: 52 }} onClick={() => finish('/fichas/ia')}>✨ Montar minha ficha com IA</button>
+          <button className="btn primary block" style={{ minHeight: 52 }} onClick={() => finish('/fichas/ia')}><Ico n="ai" />Montar minha ficha com IA</button>
           {d.location !== 'Casa' && (
-            <button className="btn block" onClick={() => finish('/academia/passeio')}>🚶 Mapear minha academia primeiro (3 min)</button>
+            <button className="btn block" onClick={() => finish('/academia/passeio')}><Ico n="walk" />Mapear minha academia primeiro (3 min)</button>
           )}
           <button className="btn block" onClick={() => finish('/fichas')}>Montar minha ficha manualmente</button>
           <button className="btn ghost block" onClick={() => finish('/')}>Explorar o app primeiro</button>

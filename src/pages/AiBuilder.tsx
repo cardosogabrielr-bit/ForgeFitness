@@ -60,7 +60,7 @@ export default function AiBuilder() {
             <textarea className="input" placeholder="Ex.: quero terminar todo treino com abdômen, evitar terra convencional…" value={extra} onChange={(e) => setExtra(e.target.value)} />
           </label>
           <button className="btn primary block" style={{ minHeight: 52 }} disabled={!free?.podeGerar || loading} onClick={generate}>
-            {loading ? 'Montando sua ficha…' : result ? 'Gerar outra versão' : '✨ Montar ficha'}
+            {loading ? 'Montando sua ficha…' : result ? 'Gerar outra versão' : 'Montar ficha'}
           </button>
           {free && !free.podeGerar && !free.limite && <p className="small muted" style={{ margin: 0 }}>Assista aos vídeos acima para liberar a ficha.</p>}
           {error && <div className="tip" style={{ background: 'rgba(255,92,108,.14)', color: 'var(--danger)' }}>{error}</div>}

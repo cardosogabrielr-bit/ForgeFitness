@@ -22,7 +22,15 @@ export const Icon = {
   copy: () => <svg viewBox="0 0 24 24" {...p}><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h8" /></svg>,
   user: () => <svg viewBox="0 0 24 24" {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>,
   search: () => <svg viewBox="0 0 24 24" {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>,
+  bell: () => <svg viewBox="0 0 24 24" {...p}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>,
+  swap: () => <svg viewBox="0 0 24 24" {...p}><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" /></svg>,
 }
+
+/**
+ * Lugar reservado para um ícone (por enquanto invisível e sem ocupar espaço).
+ * Para dar vida a um ícone depois, basta estilizar `.ico[data-ico="nome"]` ou trocar este componente.
+ */
+export const Ico = ({ n }: { n: string }) => <span className="ico" data-ico={n} aria-hidden="true" />
 
 export const initials = (name: string) =>
   name.split(/\s+/).filter((w) => w.length > 2).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || name.slice(0, 2).toUpperCase()
@@ -131,7 +139,7 @@ function SettingsLine({ ex }: { ex: Exercise }) {
   if (!items.length && !ex.brand) return null
   return (
     <div className="settings-line">
-      ⚙️ {ex.brand && <strong>{ex.brand}{items.length ? ' · ' : ''}</strong>}
+      <Ico n="settings" />{ex.brand && <strong>{ex.brand}{items.length ? ' · ' : ''}</strong>}
       {items.map(([k, v]) => <span key={k}>{k}: <strong>{v}</strong></span>)}
     </div>
   )
@@ -216,7 +224,7 @@ export function ExerciseInfo({ ex }: { ex: Exercise }) {
         {ex.pattern && <><dt>Movimento</dt><dd>{ex.pattern}</dd></>}
         {ex.equipmentDetail && <><dt>Equipamento</dt><dd>{ex.equipmentDetail}</dd></>}
       </dl>
-      {ex.tips && <div className="tip">💡 {ex.tips}</div>}
+      {ex.tips && <div className="tip"><Ico n="tip" />{ex.tips}</div>}
       <ExerciseVideo ex={ex} />
     </div>
   )

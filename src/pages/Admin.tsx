@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { adminStats, usePremium, type AdminStats, type Conta } from '../cloud/premium'
 import { AdminPanel } from '../components/AdminPanel'
-import { Icon } from '../ui'
+import { Ico, Icon } from '../ui'
 
 const n = (v: number) => v.toLocaleString('pt-BR')
 const quando = (t: number) => {
@@ -50,10 +50,10 @@ export default function Admin() {
         <div className="spacer" />
         {tab === 'geral' && <button className="btn ghost sm" onClick={load}>↻ Atualizar</button>}
       </div>
-      <h1 style={{ margin: 0 }}>🛠️ Admin</h1>
+      <h1 style={{ margin: 0 }}><Ico n="admin" />Admin</h1>
       <div className="row" style={{ gap: 6 }}>
-        <button className={'chip' + (tab === 'geral' ? ' on' : '')} onClick={() => setTab('geral')}>📊 Visão geral</button>
-        <button className={'chip' + (tab === 'premium' ? ' on' : '')} onClick={() => setTab('premium')}>👑 Premium</button>
+        <button className={'chip' + (tab === 'geral' ? ' on' : '')} onClick={() => setTab('geral')}><Ico n="stats" />Visão geral</button>
+        <button className={'chip' + (tab === 'premium' ? ' on' : '')} onClick={() => setTab('premium')}><Ico n="crown" />Premium</button>
       </div>
 
       {tab === 'premium' ? <div className="card"><AdminPanel /></div> : (
@@ -92,13 +92,13 @@ export default function Admin() {
                 </div>
               </div>
 
-              <Dist title="🎯 Objetivo" data={st.objetivos} />
-              <Dist title="📶 Nível" data={st.nivel} />
-              <Dist title="🎂 Idade" data={st.idade} />
-              <Dist title="⚧ Sexo" data={st.sexo} />
-              <Dist title="📍 Onde treina" data={st.local} />
-              <Dist title="📅 Dias por semana" data={st.diasSemana} />
-              <Dist title="🔑 Login" data={st.provedores} />
+              <Dist title="Objetivo" data={st.objetivos} />
+              <Dist title="Nível" data={st.nivel} />
+              <Dist title="Idade" data={st.idade} />
+              <Dist title="Sexo" data={st.sexo} />
+              <Dist title="Onde treina" data={st.local} />
+              <Dist title="Dias por semana" data={st.diasSemana} />
+              <Dist title="Login" data={st.provedores} />
               <div className="small muted">Atualizado {quando(st.geradoEm)}.</div>
             </>
           )}

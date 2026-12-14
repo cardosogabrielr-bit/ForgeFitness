@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { db, epley, sessionVolume } from '../db'
-import { fmtDate, fmtKg, useExerciseMap } from '../ui'
+import { Ico, fmtDate, fmtKg, useExerciseMap } from '../ui'
 
 const DAY = 86400000
 const startOfWeek = (ts: number) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime() }
@@ -75,7 +75,7 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
         <div className="stat"><div className="v">{sessions.length}</div><div className="l">Treinos no total</div></div>
         <div className="stat"><div className="v">{thisMonth}</div><div className="l">Neste mês</div></div>
         <div className="stat"><div className="v">{fmtKg(vol30)}</div><div className="l">Volume 30 dias</div></div>
-        <div className="stat"><div className="v">{streak} 🔥</div><div className="l">Semanas seguidas</div></div>
+        <div className="stat"><div className="v">{streak} <Ico n="fire" /></div><div className="l">Semanas seguidas</div></div>
       </div>
 
       {!sessions.length ? (

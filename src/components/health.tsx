@@ -1,4 +1,5 @@
 import type { Health, Injury } from '../db'
+import { Ico } from '../ui'
 import { Choice, MultiChoice } from './fields'
 
 export const REGIONS = ['Pescoço', 'Ombro esq.', 'Ombro dir.', 'Cotovelo', 'Punho / mão', 'Costas (alta)', 'Lombar', 'Quadril', 'Joelho esq.', 'Joelho dir.', 'Tornozelo / pé', 'Outro'] as const
@@ -67,7 +68,7 @@ export function ParqEditor({ value, onChange }: { value: string[]; onChange: (v:
         )
       })}
       {value.length > 0 && (
-        <div className="tip">⚠️ Recomendamos conversar com um médico antes de aumentar a intensidade dos treinos. A IA vai montar fichas mais conservadoras.</div>
+        <div className="tip"><Ico n="warning" />Recomendamos conversar com um médico antes de aumentar a intensidade dos treinos. A IA vai montar fichas mais conservadoras.</div>
       )}
     </div>
   )

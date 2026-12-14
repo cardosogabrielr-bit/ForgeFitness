@@ -7,7 +7,7 @@ import {
   type Machine, type MachineMovement,
 } from '../data/maquinas'
 import { useProfile } from '../hooks'
-import { Icon, Modal } from '../ui'
+import { Ico, Icon, Modal } from '../ui'
 import { MachinePhoto } from './anatomy'
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -51,7 +51,7 @@ export function MachineBrowser() {
     <div className="stack">
       {!profile?.gymTourAt && (
         <button className="tour-banner" onClick={() => navigate('/academia/passeio')}>
-          <span style={{ fontSize: '1.8rem' }}>🚶</span>
+          <Ico n="walk" />
           <span><strong>Mapeie sua academia</strong><br /><span className="small muted">Ande pelas áreas e marque o que existe. Leva uns 3 minutos.</span></span>
         </button>
       )}
@@ -61,7 +61,7 @@ export function MachineBrowser() {
         {MACHINE_CATEGORIES.map((c) => <button key={c} className={'chip' + (cat === c ? ' on' : '')} onClick={() => setCat(cat === c ? null : c)}>{c}</button>)}
       </div>
       <div className="row">
-        <button className={'chip' + (mine ? ' on' : '')} onClick={() => setMine(!mine)}>🏠 Só da minha academia ({gym.length})</button>
+        <button className={'chip' + (mine ? ' on' : '')} onClick={() => setMine(!mine)}><Ico n="home" />Só da minha academia ({gym.length})</button>
         <span className="small muted">{list.length} máquinas</span>
       </div>
       {mine && !gym.length && <p className="small muted" style={{ margin: 0 }}>Toque em ☆ nas máquinas que sua academia tem. A IA vai usar essa lista ao montar suas fichas.</p>}
@@ -107,8 +107,8 @@ export function MachineDetail({ machine: m, onClose }: { machine: Machine; onClo
           <span className="tag accent">{LOAD_LABEL[m.load]}</span>
           {m.aka && <span className="small muted">também: {m.aka.join(', ')}</span>}
         </div>
-        {LOAD_HINT[m.load] && <div className="tip">⚖️ {LOAD_HINT[m.load]}</div>}
-        {m.tip && <div className="tip">💡 {m.tip}</div>}
+        {LOAD_HINT[m.load] && <div className="tip"><Ico n="scale" />{LOAD_HINT[m.load]}</div>}
+        {m.tip && <div className="tip"><Ico n="tip" />{m.tip}</div>}
         {m.adjustments.length > 0 && <div className="small"><strong>Ajustes:</strong> <span className="muted">{m.adjustments.join(' · ')}</span></div>}
 
         {mine.length > 0 && (
@@ -134,10 +134,10 @@ export function MachineDetail({ machine: m, onClose }: { machine: Machine; onClo
               <div className="spacer">
                 <div style={{ fontWeight: 600 }}>{mv.name}</div>
                 <div className="small muted">{mv.muscle}{ex ? ` · na biblioteca${ex.tier ? ` (tier ${ex.tier})` : ''}` : ''}</div>
-                {ex && settingsText(ex) && <div className="small" style={{ color: 'var(--ok)' }}>⚙️ {settingsText(ex)}</div>}
+                {ex && settingsText(ex) && <div className="small" style={{ color: 'var(--ok)' }}><Ico n="settings" />{settingsText(ex)}</div>}
               </div>
               {ex
-                ? <button className="btn sm" onClick={() => setForm({ movement: mv, target: ex })}>⚙️ Ajustes</button>
+                ? <button className="btn sm" onClick={() => setForm({ movement: mv, target: ex })}><Ico n="settings" />Ajustes</button>
                 : <button className="btn sm primary" onClick={() => setForm({ movement: mv })}><Icon.plus /> Criar</button>}
             </div>
           )
@@ -226,7 +226,7 @@ export function MachineExerciseForm({ machine: m, movement, target, onClose }: {
           <input className="input spacer" placeholder="Outro ajuste (ex.: Pino do encosto)" value={extraKey} onChange={(e) => setExtraKey(e.target.value)} />
           <button className="btn" disabled={!extraKey.trim()} onClick={() => { setSettings({ ...settings, [extraKey.trim()]: settings[extraKey.trim()] ?? '' }); setExtraKey('') }}>Adicionar</button>
         </div>
-        {LOAD_HINT[m.load] && <p className="small muted" style={{ margin: 0 }}>⚖️ {LOAD_HINT[m.load]}</p>}
+        {LOAD_HINT[m.load] && <p className="small muted" style={{ margin: 0 }}><Ico n="scale" />{LOAD_HINT[m.load]}</p>}
         <label className="field">Observações
           <textarea className="input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ex.: pegada neutra, descer até 90°…" />
         </label>

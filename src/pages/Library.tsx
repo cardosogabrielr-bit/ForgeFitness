@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, EQUIPMENTS, MUSCLES, uid, type Exercise, type Muscle } from '../db'
-import { ExerciseInfo, filterExercises, Icon, initials, Modal, MuscleChips, TierBadge } from '../ui'
+import { Ico, ExerciseInfo, filterExercises, Icon, initials, Modal, MuscleChips, TierBadge } from '../ui'
 import { MachineBrowser, MachineExerciseForm, machineOfExercise } from '../components/machines'
 import { machineById } from '../data/maquinas'
 
@@ -47,7 +47,7 @@ export default function Library() {
                   <div style={{ fontWeight: 600 }}>{e.name}</div>
                   <div className="small muted">{e.focus ?? e.muscle} · {e.equipment}</div>
                 </div>
-                {e.settings && <span title="Ajustes salvos">⚙️</span>}
+                {e.settings && <span title="Ajustes salvos"><Ico n="settings" /></span>}
                 {e.custom && <span className="tag accent">meu</span>}
                 <TierBadge tier={e.tier} />
               </div>
@@ -91,7 +91,7 @@ function ExerciseForm({ ex, onClose, onMachines }: { ex: Exercise | null; onClos
   if (adjusting && machine && ex) return <MachineExerciseForm machine={machine} target={ex} onClose={onClose} />
   const adjustBtn = machine && ex && (
     <button className="btn block" onClick={() => setAdjusting(true)}>
-      ⚙️ {ex.settings ? 'Editar' : 'Salvar'} meus ajustes no(a) {machine.name}
+      <Ico n="settings" />{ex.settings ? 'Editar' : 'Salvar'} meus ajustes no(a) {machine.name}
     </button>
   )
 
@@ -125,7 +125,7 @@ function ExerciseForm({ ex, onClose, onMachines }: { ex: Exercise | null; onClos
       <div className="stack">
         {!ex && (
           <button className="tip" style={{ border: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text)' }} onClick={onMachines}>
-            🏋️ <strong>É numa máquina?</strong> Configure pela aba Máquinas: o grupo muscular vem preenchido e você salva os ajustes (banco, rolo, polia…).
+            <Ico n="gym" /><strong>É numa máquina?</strong> Configure pela aba Máquinas: o grupo muscular vem preenchido e você salva os ajustes (banco, rolo, polia…).
           </button>
         )}
         {adjustBtn}

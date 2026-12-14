@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
 import { db, uid, type Plan } from '../db'
-import { Icon } from '../ui'
+import { Ico, Icon } from '../ui'
 
 export async function createPlan(): Promise<string> {
   const now = Date.now()
@@ -29,7 +29,7 @@ export default function Plans() {
           <div className="sub">Monte seus treinos A, B, C…</div>
         </div>
         <div className="row">
-          <button className="btn" onClick={() => nav('/fichas/ia')}>✨ Montar com IA</button>
+          <button className="btn" onClick={() => nav('/fichas/ia')}><Ico n="ai" />Montar com IA</button>
           <button className="btn primary" onClick={async () => nav(`/fichas/${await createPlan()}`)}><Icon.plus /> Nova</button>
         </div>
       </div>
