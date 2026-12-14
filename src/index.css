@@ -492,3 +492,6 @@ details.drawer[open] .drawer-chev { transform: rotate(90deg); color: var(--accen
 .plan-opt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg-2)); }
 .rec-card { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 0; }
 .rec-emoji { font-size: 1.8rem; width: 48px; height: 48px; flex: none; display: grid; place-items: center; background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px; }
+.kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.kpi-v { font-size: 1.6rem; font-weight: 900; line-height: 1.2; }

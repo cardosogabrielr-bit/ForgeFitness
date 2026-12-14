@@ -8,7 +8,6 @@ import {
 } from '../db'
 import { Choice, TrainingFields } from '../components/fields'
 import { PREMIUM_SALES, usePremium } from '../cloud/premium'
-import { AdminPanel } from '../components/AdminPanel'
 import { Drawer, emptyHealth, GoalsDetailEditor, InjuriesEditor, ParqEditor } from '../components/health'
 import { BUILD_ID } from '../pwa-update'
 import { AccountCard } from '../components/account'
@@ -94,11 +93,6 @@ function ProfileInner({ initial }: { initial: P }) {
 
       <AccountCard />
 
-      {premSt?.admin && (
-        <Drawer title="🛠️ Admin" sub="Dar Premium de cortesia">
-          <AdminPanel />
-        </Drawer>
-      )}
 
       {(PREMIUM_SALES || premium) && <div className="card click row" onClick={() => nav('/premium')} style={premium ? { borderColor: 'var(--accent)' } : undefined}>
         <span style={{ fontSize: '1.5rem' }}>👑</span>
@@ -230,6 +224,10 @@ function ProfileInner({ initial }: { initial: P }) {
 
       {machines && <GymMachinesPicker onClose={() => setMachines(false)} />}
       {logging && <LogForm log={logging === 'new' ? null : logging} last={last} onClose={() => setLogging(null)} />}
+      {premSt?.admin && (
+        <button className="btn block" style={{ marginTop: 16 }} onClick={() => nav('/admin')}>🛠️ Painel admin</button>
+      )}
+
       <p className="small muted" style={{ textAlign: 'center', margin: '24px 0 8px' }}>FORGE · versão {BUILD_ID.slice(0, 7)}</p>
     </>
   )

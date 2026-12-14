@@ -6,6 +6,7 @@ import functions from '@google-cloud/functions-framework'
 import { initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { getFirestore, FieldValue } from 'firebase-admin/firestore'
+import { resumir } from './stats.js'
 import { montarEntrada, semanaDe, CAMPOS } from './ranking.js'
 import { chaves, verificarSsv } from './ssv.js'
 import { cicloAtual, custoProxima, MAX_FICHAS_CICLO, MAX_VIDEOS_CICLO, resumo } from './regras.js'
@@ -79,6 +80,7 @@ functions.http('forgeIa', async (req, res) => {
 
   const rota = req.path.replace(/\/+$/, '')
   if (rota.endsWith('/ranking')) return ranking(req, res, uid, premium)
+  if (rota.includes('/admin/stats')) return admin ? adminStats(res) : res.status(403).json({ erro: 'Somente o admin.' })
   if (rota.includes('/admin/premium')) return admin ? adminPremium(req, res, uid) : res.status(403).json({ erro: 'Somente o admin.' })
   if (rota.includes('/premium')) return premiumApi(req, res, uid, rota, prem, admin)
   if (req.method === 'GET' && rota.endsWith('/estado')) {
@@ -291,5 +293,49 @@ async function adminPremium(req, res, adminUid) {
   } catch (e) {
     console.error('admin premium', e)
     return res.status(500).json({ erro: 'Erro ao atualizar o Premium.' })
+  }
+}
+
+/* ---------- Admin: números do app ---------- */
+async function adminStats(res) {
+  try {
+    const users = []
+    let page
+    do {
+      page = await getAuth().listUsers(1000, page?.pageToken)
+      for (const u of page.users) users.push({
+        uid: u.uid, email: u.email ?? null, nome: u.displayName ?? null,
+        provedor: u.providerData[0]?.providerId ?? (u.email ? 'password' : 'anônimo'),
+        criado: Date.parse(u.metadata.creationTime) || 0,
+        ultimoAcesso: Date.parse(u.metadata.lastRefreshTime ?? u.metadata.lastSignInTime ?? '') || 0,
+      })
+    } while (page.pageToken && users.length < 20000)
+
+    const snap = await fs.collectionGroup('sessions').select('json', 'deleted').get()
+    const sessoes = []
+    for (const d of snap.docs) {
+      const x = d.data()
+      if (x.deleted || !x.json) continue
+      try {
+        const s = JSON.parse(x.json)
+        if (s.finishedAt) sessoes.push({ uid: d.ref.parent.parent.id, finishedAt: s.finishedAt, forge: !!s.forge })
+      } catch { /* registro inválido */ }
+    }
+    const perfis = new Map()
+    const ms = await fs.collectionGroup('meta').select('json').get()
+    for (const d of ms.docs) {
+      if (d.id !== 'profile') continue
+      try { const v = JSON.parse(d.data().json)?.value; if (v) perfis.set(d.ref.parent.parent.id, v) } catch { /* inválido */ }
+    }
+    const extras = {
+      ranking: (await fs.collection('ranking').count().get()).data().count,
+      cortesias: (await fs.collection('premiumAdmin').count().get()).data().count,
+      ia30: (await fs.collection('iaUso').where('at', '>=', Date.now() - 30 * 86400000).count().get()).data().count,
+    }
+    res.set('Cache-Control', 'no-store')
+    return res.json({ ...resumir({ users, sessoes, perfis }), ...extras, geradoEm: Date.now() })
+  } catch (e) {
+    console.error('admin stats', e)
+    return res.status(500).json({ erro: 'Não consegui montar o resumo.' })
   }
 }

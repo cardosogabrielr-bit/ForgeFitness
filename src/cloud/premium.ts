@@ -48,3 +48,13 @@ export interface Cortesia { uid: string; email: string; nome: string | null; ate
 export const adminList = async (): Promise<Cortesia[]> => (await call('/admin/premium')).lista
 export const adminGrant = (email: string, dias: number | null) => call('/admin/premium', { email, dias })
 export const adminRevoke = (email: string) => call('/admin/premium', { email, acao: 'tirar' })
+
+export type Conta = [string, number][]
+export interface AdminStats {
+  cadastrados: number; novos: Record<'d1' | 'd7' | 'd30', number>; acessaram: Record<'d1' | 'd7' | 'd30', number>; treinaram: Record<'d1' | 'd7' | 'd30', number>
+  treinos: { d7: number; d30: number; total: number; forge30: number }
+  provedores: Conta; objetivos: Conta; sexo: Conta; nivel: Conta; idade: Conta; local: Conta; diasSemana: Conta
+  ultimos: { uid: string; email: string | null; nome: string | null; provedor: string; criado: number; ultimoAcesso: number; treinos: number; objetivo: string | null }[]
+  ranking: number; cortesias: number; ia30: number; geradoEm: number
+}
+export const adminStats = (): Promise<AdminStats> => call('/admin/stats')
