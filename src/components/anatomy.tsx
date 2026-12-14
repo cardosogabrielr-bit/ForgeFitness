@@ -115,6 +115,16 @@ export function MachinePhoto({ ex, id }: { ex?: Exercise; id?: string }) {
 
 /* ---------- Vídeo do exercício dentro do app (YouTube embutido no trecho certo) ---------- */
 
+/** Segundo de início do link (t=33900s, t=1h2m3s, start=…) */
+export function youtubeStart(url: string): number {
+  try {
+    const u = new URL(url)
+    const t = u.searchParams.get('t') ?? u.searchParams.get('start') ?? (u.hash.match(/t=([^&]+)/)?.[1] ?? '')
+    const m = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/)
+    return m ? (+(m[1] ?? 0)) * 3600 + (+(m[2] ?? 0)) * 60 + (+(m[3] ?? 0)) : 0
+  } catch { return 0 }
+}
+
 export function youtubeEmbed(url: string): string | null {
   try {
     const u = new URL(url)
@@ -122,9 +132,7 @@ export function youtubeEmbed(url: string): string | null {
     if (u.hostname.includes('youtu.be')) id = u.pathname.slice(1)
     else if (u.hostname.includes('youtube.com')) id = u.searchParams.get('v') ?? u.pathname.split('/').pop() ?? ''
     if (!id) return null
-    const t = u.searchParams.get('t') ?? u.searchParams.get('start') ?? ''
-    const m = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/)
-    const start = m ? (+(m[1] ?? 0)) * 3600 + (+(m[2] ?? 0)) * 60 + (+(m[3] ?? 0)) : 0
-    return `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0&modestbranding=1${start ? `&start=${start}` : ''}`
+    const start = youtubeStart(url)
+    return `https://www.youtube.com/embed/${id}?playsinline=1&rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${start ? `&start=${start}` : ''}`
   } catch { return null }
 }

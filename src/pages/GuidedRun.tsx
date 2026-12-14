@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { db, doneSets, lastSetsFor, loadSuggestion, sessionVolume, type Session, type SetLog } from '../db'
+import { db, DEFAULT_FORGE, doneSets, lastSetsFor, loadSuggestion, sessionVolume, type ForgeConfig, type Session, type SetLog } from '../db'
 import { NumInput } from '../components/fields'
 import { ExerciseInfo, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap } from '../ui'
 import { keepAwake, sfx, unlockAudio, vibrate } from '../forge/sound'
@@ -122,6 +122,16 @@ export default function GuidedRun() {
     if (!suggestion) return
     edit((x) => x.entries[cur].sets.forEach((st) => { if (!st.done) st.load = suggestion.load }))
   }
+  /** Passa o treino em andamento para o modo FORGE, a partir da primeira série pendente */
+  const toForge = async () => {
+    const cur = sRef.current!
+    const saved = (await db.meta.get('forgeConfig'))?.value as ForgeConfig | undefined
+    const config: ForgeConfig = { ...DEFAULT_FORGE, ...(saved ?? {}), voice: false }
+    let p = { entry: 0, set: 0 }
+    for (let e = 0; e < cur.entries.length; e++) { const i = cur.entries[e].sets.findIndex((x) => !x.done); if (i >= 0) { p = { entry: e, set: i }; break } }
+    await db.sessions.update(cur.id, { forge: { config, exits: 0, completed: false, runtime: { phase: 'ready', entry: p.entry, set: p.set, phaseEnd: 0 } }, updatedAt: Date.now() })
+    nav(`/forge/sessao/${cur.id}`, { replace: true })
+  }
   const go = (i: number) => { setCur(i); setTransition(null); if (rest?.then != null) setRest(null) }
   const togglePause = () => setRest((r) => r && (r.paused != null
     ? { ...r, end: Date.now() + r.paused, paused: undefined }
@@ -144,6 +154,7 @@ export default function GuidedRun() {
         <button className="btn ghost sm" onClick={() => nav('/')}><Icon.back /> Sair</button>
         <div className="spacer" />
         <span className="forge-chip">⏱ {elapsed}</span>
+        <button className="btn ghost sm" onClick={toForge} title="Continuar este treino no modo FORGE">🔥 FORGE</button>
         <button className="btn ghost sm" onClick={() => nav(`/sessao/${s.id}`)} title="Ver como lista"><Icon.list /> Lista</button>
       </div>
       <div className="forge-progress"><div style={{ width: `${(done / totalSets) * 100}%` }} /></div>

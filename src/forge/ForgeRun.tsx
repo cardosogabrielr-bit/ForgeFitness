@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { db, type ForgePhase, type Session } from '../db'
 import { forgeXp, XP } from '../gamification'
-import { Icon, useExerciseMap } from '../ui'
+import { Icon, Modal, useExerciseMap } from '../ui'
 import { keepAwake, say, sfx, unlockAudio, vibrate } from './sound'
 import { track } from '../cloud/analytics'
 
@@ -21,6 +21,14 @@ const firstPos = (s: Session): Pos | null => {
   const e = s.entries.findIndex((x) => x.sets.length)
   return e < 0 ? null : { entry: e, set: 0 }
 }
+/** Primeira série ainda não feita (para continuar um treino pela metade) */
+export const firstPending = (s: Session): Pos | null => {
+  for (let e = 0; e < s.entries.length; e++) {
+    const i = s.entries[e].sets.findIndex((x) => !x.done)
+    if (i >= 0) return { entry: e, set: i }
+  }
+  return firstPos(s)
+}
 
 export default function ForgeRun() {
   const { id } = useParams()
@@ -32,6 +40,7 @@ export default function ForgeRun() {
   const [pop, setPop] = useState<string | null>(null)
   const [draft, setDraft] = useState<{ load: string; reps: string }>({ load: '', reps: '' })
   const [broken, setBroken] = useState<string | null>(null) // série atual perdeu o dobro (saiu do app)
+  const [picking, setPicking] = useState(false)
   const sRef = useRef<Session | null>(null)
   const lastTick = useRef<number>(-1)
   const hiddenAt = useRef<number | null>(null)
@@ -204,7 +213,17 @@ export default function ForgeRun() {
   }
   const begin = () => {
     unlockAudio({ sound: cfg.sound, voice: cfg.voice })
-    const p = firstPos(s); if (p) startSet(p)
+    startSet(pos)
+  }
+  /** Vai para um exercício (inclusive um já feito, para refazer) e espera o toque em Começar */
+  const jump = (entry: number) => {
+    const i = s.entries[entry].sets.findIndex((x) => !x.done)
+    setPicking(false); setBroken(null)
+    go('ready', { entry, set: i >= 0 ? i : 0 }, 0)
+  }
+  const restart = () => {
+    const p = firstPending(s); setPicking(false); setBroken(null)
+    if (p) go('ready', p, 0)
   }
   const step = (k: 'load' | 'reps', d: number) => setDraft((x) => {
     const v = Math.max(0, (Number((x[k] || '0').replace(',', '.')) || 0) + d)
@@ -235,6 +254,7 @@ export default function ForgeRun() {
       <div className="row forge-top">
         <button className="btn ghost sm" onClick={abort}><Icon.x /> Encerrar</button>
         <div className="spacer" />
+        <button className="btn ghost sm" onClick={() => setPicking(true)}><Icon.list /> Exercícios</button>
         <span className="forge-chip">⚡ {fx.setXp.toLocaleString('pt-BR')} XP</span>
         <span className="forge-chip" title="Saídas do app">{s.forge!.exits ? `🚫 ${s.forge!.exits}` : '🧘 0'}</span>
       </div>
@@ -244,7 +264,8 @@ export default function ForgeRun() {
 
       {rt.phase === 'ready' ? (
         <div className="forge-center">
-          <div className="forge-ex">{exName(firstPos(s)?.entry ?? 0)}</div>
+          <div className="forge-ex">{exName(pos.entry)}</div>
+          <div className="muted" style={{ textAlign: 'center' }}>Série {pos.set + 1} de {entry.sets.length}{entry.sets[pos.set]?.done ? ' · refazendo' : ''}</div>
           <p className="muted" style={{ textAlign: 'center' }}>Coloque o celular onde dê para ver a tela. Ao tocar, a contagem começa.</p>
           <button className="btn primary forge-ignite" onClick={begin}>Começar</button>
         </div>
@@ -304,6 +325,27 @@ export default function ForgeRun() {
             {rt.phase !== 'grace' && <button className="btn" onClick={pause}>{rt.pausedLeft != null ? '▶ Retomar' : '❚❚ Pausar'}</button>}
           </div>
         </>
+      )}
+
+      {picking && (
+        <Modal title="Exercícios do treino" onClose={() => setPicking(false)}>
+          <p className="small muted" style={{ marginTop: 0 }}>Toque para ir a um exercício, inclusive um já feito para refazer. A contagem só começa quando você tocar em Começar.</p>
+          <div className="list">
+            {s.entries.map((e, i) => {
+              const d = e.sets.filter((x) => x.done).length
+              return (
+                <button key={i} className="list-item click" style={{ textAlign: 'left', ...(i === pos.entry ? { borderColor: 'var(--accent)' } : {}) }} onClick={() => jump(i)} disabled={!e.sets.length}>
+                  <span className="tag accent">{i + 1}</span>
+                  <div className="spacer" style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 700 }}>{exName(i)}</div>
+                    <div className="small muted">{d}/{e.sets.length} séries{d === e.sets.length && d > 0 ? ' · ✓ feito' : ''}{i === pos.entry ? ' · atual' : ''}</div>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+          <button className="btn block" style={{ marginTop: 12 }} onClick={restart}>↺ Reiniciar no primeiro exercício pendente</button>
+        </Modal>
       )}
 
       {pop && <div className="forge-pop">{pop}</div>}

@@ -1,4 +1,4 @@
-import { MachinePhoto, MuscleMap, musclesOf, youtubeEmbed } from './components/anatomy'
+import { MachinePhoto, MuscleMap, musclesOf, youtubeEmbed, youtubeStart } from './components/anatomy'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { byTierThenName, db, MUSCLES, type Exercise } from './db'
@@ -138,6 +138,29 @@ function SettingsLine({ ex }: { ex: Exercise }) {
 
 export function ExerciseVideo({ ex }: { ex: Exercise }) {
   const [open, setOpen] = useState(false)
+  const frame = useRef<HTMLIFrameElement>(null)
+  const start = ex.videoUrl ? youtubeStart(ex.videoUrl) : 0
+  // No iPhone o player ignora o "start" do link: quando o vídeo começa a tocar, pula para o trecho do exercício
+  useEffect(() => {
+    if (!open || !start) return
+    let seeked = false
+    const send = (msg: object) => frame.current?.contentWindow?.postMessage(JSON.stringify(msg), '*')
+    const onMsg = (e: MessageEvent) => {
+      if (!/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname)) return
+      let d: { event?: string; info?: { playerState?: number; currentTime?: number } }
+      try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data } catch { return }
+      const st = d.info?.playerState
+      const t = d.info?.currentTime
+      if (!seeked && (st === 1 || st === 3) && (t == null || Math.abs(t - start) > 5)) {
+        seeked = true
+        send({ event: 'command', func: 'seekTo', args: [start, true] })
+      } else if (!seeked && st === 1) seeked = true
+    }
+    window.addEventListener('message', onMsg)
+    const hello = setInterval(() => send({ event: 'listening', id: 'forge-video' }), 500)
+    const stop = setTimeout(() => clearInterval(hello), 15000)
+    return () => { window.removeEventListener('message', onMsg); clearInterval(hello); clearTimeout(stop) }
+  }, [open, start])
   if (!ex.videoUrl) return null
   const embed = youtubeEmbed(ex.videoUrl)
   const label = <><Icon.play /> Ver no vídeo{ex.videoTime ? ` (${ex.videoTime})` : ''}{ex.source ? ` · ${ex.source}` : ''}</>
@@ -148,9 +171,12 @@ export function ExerciseVideo({ ex }: { ex: Exercise }) {
       {open && (
         <Modal title={ex.name} onClose={() => setOpen(false)}>
           <div className="video-frame">
-            <iframe src={embed + '&autoplay=1'} title={ex.name} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+            <iframe ref={frame} src={embed} title={ex.name} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
           </div>
-          <a className="small muted" href={ex.videoUrl} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: 8 }}>Abrir no YouTube ↗</a>
+          <div className="small muted" style={{ marginTop: 8 }}>
+            {ex.videoTime && <>O trecho do exercício começa em <strong>{ex.videoTime}</strong>. </>}
+            <a href={ex.videoUrl} target="_blank" rel="noreferrer">Abrir no YouTube ↗</a>
+          </div>
         </Modal>
       )}
     </>
