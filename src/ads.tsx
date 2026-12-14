@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Capacitor } from '@capacitor/core'
+import { isPremium, usePremium } from './cloud/premium'
 
 /*
  * Banner de anúncio fixo abaixo da barra de abas.
@@ -114,7 +115,9 @@ function WebBanner() {
 }
 
 /** Barra de anúncio. `visible` acompanha a barra de abas (some no treino e no onboarding). */
-export function AdBanner({ visible }: { visible: boolean }) {
+export function AdBanner({ visible: show }: { visible: boolean }) {
+  const prem = usePremium()
+  const visible = show && !(prem?.ativo && prem.ate > Date.now()) // Premium: sem anúncios
   useEffect(() => {
     if (!adsEnabled) { setAdHeight(0); return }
     if (isNative) { showNative(visible).catch(() => setAdHeight(0)); return }
@@ -159,7 +162,7 @@ export async function showRewarded(userId: string): Promise<boolean> {
 const INTERSTITIAL_GAP = 3 * 3600 * 1000 // no máximo 1 a cada 3 horas
 /** Anúncio em tela cheia depois de concluir o treino (Android). Nunca bloqueia a navegação. */
 export async function maybeShowInterstitial() {
-  if (!isNative) return
+  if (!isNative || isPremium()) return
   try {
     const last = Number(localStorage.getItem('forge-last-interstitial') || 0)
     if (Date.now() - last < INTERSTITIAL_GAP) return

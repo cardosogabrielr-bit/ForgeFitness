@@ -91,7 +91,7 @@ export default function Ranking() {
                   <div key={i} className="list-item" style={x.eu ? { borderColor: 'var(--accent)' } : undefined}>
                     <span style={{ width: 30, textAlign: 'center', fontWeight: 800 }}>{MEDAL[i] ?? i + 1}</span>
                     <span className="avatar-sm">{initials(x.nome)}</span>
-                    <div className="spacer" style={{ minWidth: 0, fontWeight: 700 }}>{x.nome}{x.eu ? ' (você)' : ''}</div>
+                    <div className="spacer" style={{ minWidth: 0, fontWeight: 700 }}>{x.nome}{x.premium ? ' 👑' : ''}{x.eu ? ' (você)' : ''}</div>
                     <div style={{ textAlign: 'right' }}>{val(x)}</div>
                   </div>
                 ))}

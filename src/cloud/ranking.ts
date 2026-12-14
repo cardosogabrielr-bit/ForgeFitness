@@ -2,7 +2,7 @@ import { FREE_API } from '../ai'
 import { startOfWeek } from '../gamification'
 
 export type RankTipo = 'total' | 'for' | 'vig' | 'semana'
-export interface RankItem { nome: string; forLv: number; vigLv: number; total: number; forXp: number; vigXp: number; xp: number; semanaXp: number; eu: boolean }
+export interface RankItem { premium?: boolean; nome: string; forLv: number; vigLv: number; total: number; forXp: number; vigXp: number; xp: number; semanaXp: number; eu: boolean }
 export interface RankResp { tipo: RankTipo; lista: RankItem[]; eu: (RankItem & { posicao: number | null }) | null; participantes: number }
 
 async function call(path: string, init: RequestInit = {}) {

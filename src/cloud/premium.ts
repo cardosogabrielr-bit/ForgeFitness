@@ -1,0 +1,41 @@
+import { useSyncExternalStore } from 'react'
+import { FREE_API } from '../ai'
+
+export interface PremiumState { ativo: boolean; ate: number; plano: 'mensal' | 'anual' | null; status: string | null; precos: { mensal: number; anual: number } }
+
+const KEY = 'forge-premium'
+let cache: PremiumState | null = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') } catch { return null } })()
+const subs = new Set<() => void>()
+const set = (s: PremiumState | null) => {
+  cache = s
+  try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY) } catch { /* sem storage */ }
+  subs.forEach((f) => f())
+}
+
+/** Premium ativo agora (usa o último estado conhecido; vale offline até a data de validade) */
+export const isPremium = () => !!cache?.ativo && cache.ate > Date.now()
+export function usePremium() {
+  return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => cache)
+}
+
+async function call(path: string, body?: object) {
+  const { idToken } = await import('./sync')
+  const token = await idToken()
+  if (!token) throw new Error('Entre na sua conta (Perfil) para assinar o Premium.')
+  let r: Response
+  try {
+    r = await fetch(FREE_API + path, { method: body ? 'POST' : 'GET', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+  } catch { throw new Error('Sem conexão com o servidor do FORGE.') }
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.erro ?? `Erro ${r.status}`)
+  return j
+}
+
+export async function refreshPremium() { const s = await call('/premium'); set(s); return s as PremiumState }
+export async function verifyPremium() { const s = await call('/premium/verificar', {}); set(s); return s as PremiumState }
+export async function cancelPremium() { const s = await call('/premium/cancelar', {}); set(s); return s as PremiumState }
+export async function subscribe(plano: 'mensal' | 'anual', email: string) {
+  const { url } = await call('/premium/assinar', { plano, email })
+  location.href = url
+}
+export const clearPremium = () => set(null)

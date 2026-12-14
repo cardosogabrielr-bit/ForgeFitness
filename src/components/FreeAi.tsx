@@ -43,6 +43,7 @@ export function useFreeAi(onStatus?: (s: FreeStatus | null) => void) {
 
 /** Cartão na tela "Montar com IA" */
 export function FreeAiCard({ onStatus }: { onStatus: (s: FreeStatus | null) => void }) {
+  const nav = useNavigate()
   const { uid, st, busy, error, refresh, watch } = useFreeAi(onStatus)
 
   if (!uid) return (
@@ -52,6 +53,12 @@ export function FreeAiCard({ onStatus }: { onStatus: (s: FreeStatus | null) => v
     </div>
   )
   if (st?.admin) return null
+  if (st?.premium) return (
+    <div className="card stack" style={{ borderColor: 'var(--accent)' }}>
+      <h3 style={{ margin: 0 }}>👑 Premium: IA sem vídeos</h3>
+      <p className="small muted" style={{ margin: 0 }}>{st.limite ? 'Você usou as 10 fichas com IA dos últimos 30 dias.' : `Restam ${st.premiumRestantes ?? 0} ficha(s) com IA nos próximos 30 dias.`}</p>
+    </div>
+  )
   if (st?.gratis) return (
     <div className="card stack" style={{ borderColor: 'var(--ok)' }}>
       <h3 style={{ margin: 0 }}>🎁 Sua primeira ficha com IA é grátis</h3>
@@ -64,7 +71,8 @@ export function FreeAiCard({ onStatus }: { onStatus: (s: FreeStatus | null) => v
   if (st && !rewardedAvailable) return (
     <div className="card stack">
       <h3>🎬 Próxima ficha</h3>
-      <p className="small muted" style={{ margin: 0 }}>A próxima ficha com IA é liberada assistindo a vídeos no app FORGE para Android.</p>
+      <p className="small muted" style={{ margin: 0 }}>A próxima ficha com IA é liberada assistindo a vídeos no app FORGE para Android — ou na hora com o Premium.</p>
+      <button className="btn primary" onClick={() => nav('/premium')}>👑 Conhecer o Premium</button>
     </div>
   )
 
@@ -108,7 +116,7 @@ export function FreeAiCard({ onStatus }: { onStatus: (s: FreeStatus | null) => v
 export function FreeAiInvite() {
   const nav = useNavigate()
   const { uid, st, busy, error, watch } = useFreeAi()
-  if (!rewardedAvailable || !uid || !st || st.admin || st.limite) return null
+  if (!rewardedAvailable || !uid || !st || st.admin || st.premium || st.limite) return null
   if (st.gratis) return (
     <button className="card invite" onClick={() => nav('/fichas/ia')}>
       <div className="invite-icon">🎁</div>
