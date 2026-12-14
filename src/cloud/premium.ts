@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { FREE_API } from '../ai'
 
+/** Venda do Premium visível no app (desligada até a conta do Mercado Pago estar configurada) */
+export const PREMIUM_SALES = false
+
 export interface PremiumState { ativo: boolean; ate: number; plano: 'mensal' | 'anual' | null; status: string | null; precos: { mensal: number; anual: number } }
 
 const KEY = 'forge-premium'

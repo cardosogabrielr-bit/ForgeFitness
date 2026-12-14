@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { PREMIUM_SALES } from '../cloud/premium'
 import { freeStatus, type FreeStatus } from '../ai'
 import { rewardedAvailable, showRewarded } from '../ads'
 import { useCloud } from './account'
@@ -71,8 +72,8 @@ export function FreeAiCard({ onStatus }: { onStatus: (s: FreeStatus | null) => v
   if (st && !rewardedAvailable) return (
     <div className="card stack">
       <h3>🎬 Próxima ficha</h3>
-      <p className="small muted" style={{ margin: 0 }}>A próxima ficha com IA é liberada assistindo a vídeos no app FORGE para Android — ou na hora com o Premium.</p>
-      <button className="btn primary" onClick={() => nav('/premium')}>👑 Conhecer o Premium</button>
+      <p className="small muted" style={{ margin: 0 }}>A próxima ficha com IA é liberada assistindo a vídeos no app FORGE para Android.</p>
+      {PREMIUM_SALES && <button className="btn primary" onClick={() => nav('/premium')}>👑 Conhecer o Premium</button>}
     </div>
   )
 

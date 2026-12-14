@@ -7,7 +7,7 @@ import {
   type BodyLog, type Profile as P,
 } from '../db'
 import { Choice, TrainingFields } from '../components/fields'
-import { usePremium } from '../cloud/premium'
+import { PREMIUM_SALES, usePremium } from '../cloud/premium'
 import { Drawer, emptyHealth, GoalsDetailEditor, InjuriesEditor, ParqEditor } from '../components/health'
 import { BUILD_ID } from '../pwa-update'
 import { AccountCard } from '../components/account'
@@ -93,14 +93,14 @@ function ProfileInner({ initial }: { initial: P }) {
 
       <AccountCard />
 
-      <div className="card click row" onClick={() => nav('/premium')} style={premium ? { borderColor: 'var(--accent)' } : undefined}>
+      {(PREMIUM_SALES || premium) && <div className="card click row" onClick={() => nav('/premium')} style={premium ? { borderColor: 'var(--accent)' } : undefined}>
         <span style={{ fontSize: '1.5rem' }}>👑</span>
         <div className="spacer">
           <strong>{premium ? 'Você é Premium' : 'FORGE Premium'}</strong>
           <div className="small muted">{premium ? `Válido até ${new Date(premium.ate).toLocaleDateString('pt-BR')}` : 'Sem anúncios, IA sem vídeos e selo no ranking'}</div>
         </div>
         <span className="muted">›</span>
-      </div>
+      </div>}
 
       {/* Corpo */}
       <Drawer title="⚖️ Corpo e medidas" sub="Peso, IMC, meta e medidas" open>
