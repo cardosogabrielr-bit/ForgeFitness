@@ -74,6 +74,7 @@ function JourneyTab() {
         </div>
         <SkillRow skill="FOR" lv={level} big />
         <SkillRow skill="VIG" lv={g.vig} big />
+        <button className="btn block" style={{ marginTop: 12 }} onClick={() => nav('/ranking')}>🏆 Ver ranking</button>
         <div className="small muted" style={{ marginTop: 10 }}>💪 Força sobe com musculação · 🫁 Fôlego sobe com cardio (por minuto, com bônus nos estímulos dos intervalados)</div>
       </div>
 

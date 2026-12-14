@@ -483,3 +483,4 @@ details.drawer[open] .drawer-chev { transform: rotate(90deg); color: var(--accen
 /* Skills FOR / VIG */
 .skill-row + .skill-row { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .skill-abbr { font-weight: 900; font-size: .72rem; letter-spacing: .08em; border: 1px solid; border-radius: 6px; padding: 2px 6px; }
+.avatar-sm { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 800; background: var(--card-2); border: 1px solid var(--line); }

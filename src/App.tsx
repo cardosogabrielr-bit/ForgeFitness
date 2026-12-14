@@ -5,6 +5,7 @@ import { onboarding, useProfile } from './hooks'
 import { AdBanner } from './ads'
 import { ConsentBanner } from './components/ConsentBanner'
 import { MovedBanner } from './components/MovedBanner'
+import { RankingSync } from './components/RankingSync'
 import { TopBar } from './components/TopBar'
 import { track } from './cloud/analytics'
 import Home from './pages/Home'
@@ -27,6 +28,7 @@ function lazyRetry<T extends { default: React.ComponentType }>(load: () => Promi
 }
 const Journey = lazyRetry(() => import('./pages/Journey'))
 const Profile = lazyRetry(() => import('./pages/Profile'))
+const Ranking = lazyRetry(() => import('./pages/Ranking'))
 const AiBuilder = lazyRetry(() => import('./pages/AiBuilder'))
 const ForgeSetup = lazyRetry(() => import('./forge/ForgeSetup'))
 const ForgeRun = lazyRetry(() => import('./forge/ForgeRun'))
@@ -93,6 +95,7 @@ export default function App() {
           <Consent />
           <main className="main">
             <TopBar />
+            <RankingSync />
             <Gate>
               <Routes>
                 <Route path="/" element={<Home />} />
@@ -109,6 +112,7 @@ export default function App() {
                 <Route path="/evolucao" element={<L><Journey /></L>} />
                 <Route path="/progresso" element={<Navigate to="/evolucao" replace />} />
                 <Route path="/perfil" element={<L><Profile /></L>} />
+                <Route path="/ranking" element={<L><Ranking /></L>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Gate>

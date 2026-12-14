@@ -13,6 +13,7 @@ interface Msg { id: string; icon: string; title: string; text: string; to?: stri
 const NEWS: Msg[] = [
   { id: 'news-cardio', icon: '🏃', title: 'Cardio por tempo e intensidade', text: 'Esteira, bike e cia. agora têm intervalos com cronômetro e voz no treino guiado.', to: '/fichas' },
   { id: 'news-onboarding', icon: '🩹', title: 'Lesões, dores e objetivos', text: 'Conte no Perfil o que incomoda: a IA evita os movimentos que pioram.', to: '/perfil' },
+  { id: 'news-ranking', icon: '🏆', title: 'Ranking de usuários', text: 'Compare seu nível total, Força, Fôlego e o XP da semana. Participe com um apelido.', to: '/ranking' },
   { id: 'news-niveis', icon: '⚔️', title: 'Níveis 1 a 99', text: 'A evolução agora segue a curva clássica do RuneScape. Rumo ao 99!', to: '/evolucao' },
 ]
 

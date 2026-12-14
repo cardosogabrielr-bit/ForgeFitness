@@ -178,6 +178,8 @@ export interface Profile {
   gymName?: string
   gymTourAt?: number
   onboardedAt?: number
+  rankingOn?: boolean // participa do ranking global (opt-in)
+  rankingName?: string // apelido público no ranking
   health?: Health
   updatedAt: number
 }

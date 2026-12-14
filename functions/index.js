@@ -6,6 +6,7 @@ import functions from '@google-cloud/functions-framework'
 import { initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { getFirestore, FieldValue } from 'firebase-admin/firestore'
+import { montarEntrada, semanaDe, CAMPOS } from './ranking.js'
 import { chaves, verificarSsv } from './ssv.js'
 import { cicloAtual, custoProxima, MAX_FICHAS_CICLO, MAX_VIDEOS_CICLO, resumo } from './regras.js'
 import { SCHEMA } from './schema.js'
@@ -65,6 +66,7 @@ functions.http('forgeIa', async (req, res) => {
   const estadoDe = (c, gratisUsada) => (admin ? { ...resumo(c), admin: true, podeGerar: true, faltam: 0, custo: 0, limite: false } : resumo(c, gratisUsada))
 
   const rota = req.path.replace(/\/+$/, '')
+  if (rota.endsWith('/ranking')) return ranking(req, res, uid)
   if (req.method === 'GET' && rota.endsWith('/estado')) {
     const d = (await docIa(uid).get()).data()
     return res.json(estadoDe(cicloAtual(d, Date.now()), !!d?.gratisUsada))
@@ -133,4 +135,34 @@ async function chamarClaude(system, user) {
     if (!tool) throw new Error('sem tool_use')
     return { ficha: tool.input, usage: j.usage }
   }
+}
+
+/* ---------- Ranking ---------- */
+async function ranking(req, res, uid) {
+  const col = fs.collection('ranking')
+  const agora = Date.now()
+  if (req.method === 'POST') {
+    if (req.body?.sair) { await col.doc(uid).delete(); return res.json({ ok: true }) }
+    const r = montarEntrada(req.body, agora)
+    if (r.erro) return res.status(400).json({ erro: r.erro })
+    await col.doc(uid).set(r.doc)
+    return res.json({ ok: true })
+  }
+  const tipo = CAMPOS[req.query.tipo] ? req.query.tipo : 'total'
+  const campo = CAMPOS[tipo]
+  const semana = semanaDe(agora)
+  let q = col.orderBy(campo, 'desc').limit(tipo === 'semana' ? 300 : 100)
+  const snap = await q.get()
+  let lista = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+  if (tipo === 'semana') lista = lista.filter((x) => x.semana === semana && x.semanaXp > 0).slice(0, 100)
+  const me = (await col.doc(uid).get()).data() ?? null
+  let posicao = null
+  if (me) {
+    const i = lista.findIndex((x) => x.id === uid)
+    if (i >= 0) posicao = i + 1
+    else if (tipo !== 'semana') posicao = (await col.where(campo, '>', me[campo]).count().get()).data().count + 1
+  }
+  const pub = (x) => ({ nome: x.nome, forLv: x.forLv, vigLv: x.vigLv, total: x.total, forXp: x.forXp, vigXp: x.vigXp, xp: x.xp, semanaXp: x.semana === semana ? x.semanaXp : 0, eu: x.id === uid })
+  res.set('Cache-Control', 'no-store')
+  return res.json({ tipo, lista: lista.map(pub), eu: me ? { ...pub({ ...me, id: uid }), posicao } : null, participantes: (await col.count().get()).data().count })
 }
