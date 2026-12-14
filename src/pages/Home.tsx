@@ -135,6 +135,12 @@ export default function Home() {
         )
       })()}
 
+      <div className="card click row" style={{ marginTop: 4 }} onClick={() => nav('/recomendados')}>
+        <span style={{ fontSize: '1.4rem' }}>🛒</span>
+        <div className="spacer"><strong>Recomendados para o seu treino</strong><div className="small muted">Acessórios, suplementos e cardio</div></div>
+        <span className="muted">›</span>
+      </div>
+
       {ordering && plan && (
         <Modal title="Ordem dos treinos" onClose={() => setOrdering(false)}>
           <p className="small muted" style={{ marginTop: 0 }}>Use as setas para mudar a sequência da ficha. Toque em um treino para fazê-lo hoje (a ordem não muda).</p>

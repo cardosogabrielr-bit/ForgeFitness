@@ -30,6 +30,7 @@ const Journey = lazyRetry(() => import('./pages/Journey'))
 const Profile = lazyRetry(() => import('./pages/Profile'))
 const Ranking = lazyRetry(() => import('./pages/Ranking'))
 const Premium = lazyRetry(() => import('./pages/Premium'))
+const Recommendations = lazyRetry(() => import('./pages/Recommendations'))
 const AiBuilder = lazyRetry(() => import('./pages/AiBuilder'))
 const ForgeSetup = lazyRetry(() => import('./forge/ForgeSetup'))
 const ForgeRun = lazyRetry(() => import('./forge/ForgeRun'))
@@ -115,6 +116,7 @@ export default function App() {
                 <Route path="/perfil" element={<L><Profile /></L>} />
                 <Route path="/ranking" element={<L><Ranking /></L>} />
                 <Route path="/premium" element={<L><Premium /></L>} />
+                <Route path="/recomendados" element={<L><Recommendations /></L>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Gate>
