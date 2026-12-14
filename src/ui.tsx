@@ -1,3 +1,4 @@
+import { useProfile } from './hooks'
 import { MachinePhoto, MuscleMap, musclesOf, youtubeEmbed, youtubeStart } from './components/anatomy'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -184,11 +185,12 @@ export function ExerciseVideo({ ex }: { ex: Exercise }) {
 }
 
 export function ExerciseInfo({ ex }: { ex: Exercise }) {
-  const { main, extra } = musclesOf(ex)
+  const profile = useProfile()
+  const { main, extra, lombar } = musclesOf(ex)
   const visuals = (
     <>
       <MachinePhoto ex={ex} />
-      <MuscleMap main={main} extra={extra} cue={ex.focus} />
+      <MuscleMap main={main} extra={extra} lombar={lombar} cue={ex.focus} female={profile?.sex === 'Feminino'} />
     </>
   )
   if (!ex.catalog) {

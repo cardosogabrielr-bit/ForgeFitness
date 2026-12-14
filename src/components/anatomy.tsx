@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Exercise, Muscle } from '../db'
 import { machineById, MACHINES } from '../data/maquinas'
 import FOTOS from '../data/fotos.json'
+import BODY from '../data/body/body.json'
 
 /* ---------- Diagrama muscular: o que contrair / onde sentir ---------- */
 
@@ -15,66 +16,67 @@ const KEYWORDS: [Muscle, RegExp][] = [
 ]
 
 /** Músculo principal + secundários citados no foco/padrão do exercício */
-export function musclesOf(ex: Exercise): { main: Muscle; extra: Muscle[] } {
+export function musclesOf(ex: Exercise): { main: Muscle; extra: Muscle[]; lombar: boolean } {
   const txt = norm([ex.focus, ex.pattern, ex.name].filter(Boolean).join(' '))
-  const extra = KEYWORDS.filter(([m, re]) => m !== ex.muscle && re.test(txt)).map(([m]) => m)
-  return { main: ex.muscle, extra }
+  const extra = new Set(KEYWORDS.filter(([m, re]) => m !== ex.muscle && re.test(txt)).map(([m]) => m))
+  // sinergistas dos movimentos compostos
+  const nm = norm(ex.name)
+  if (ex.muscle === 'Peito' && /supino|press|flexao|crucifixo inclinado|mergulho|paralela/.test(nm)) { extra.add('Tríceps'); extra.add('Ombros') }
+  if (ex.muscle === 'Ombros' && /desenvolvimento|press|militar|arnold/.test(nm)) extra.add('Tríceps')
+  if (ex.muscle === 'Costas' && /remada|puxada|pulldown|barra fixa|pull/.test(nm)) { extra.add('Bíceps'); extra.add('Antebraço') }
+  if (ex.muscle === 'Quadríceps' && /agach|leg press|afundo|passada|bulgaro|hack|avanco|step/.test(nm)) extra.add('Glúteos')
+  if ((ex.muscle === 'Posterior' || ex.muscle === 'Glúteos') && /stiff|terra|rdl|levantamento/.test(nm)) { extra.add('Glúteos'); extra.add('Posterior') }
+  extra.delete(ex.muscle)
+  return { main: ex.muscle, extra: [...extra], lombar: /lombar|eretor|hiperext|banco romano|terra|good morning|bom dia/.test(txt) }
 }
 
-type Shape = { t: 'e'; x: number; y: number; rx: number; ry: number } | { t: 'r'; x: number; y: number; w: number; h: number }
-const e = (x: number, y: number, rx: number, ry: number): Shape => ({ t: 'e', x, y, rx, ry })
-const pair = (cx: number, dx: number, y: number, rx: number, ry: number) => [e(cx - dx, y, rx, ry), e(cx + dx, y, rx, ry)]
+/* Desenho do corpo: caminhos do react-native-body-highlighter (MIT, © Hicham ELABBASSI) — ver src/data/body/ */
 
-// Frente centrada em x=50, costas em x=150 (viewBox 200×190)
-const F = 50, B = 150
-const REGIONS: Partial<Record<Muscle, Shape[]>> = {
-  Peito: pair(F, 9, 50, 9, 7),
-  Ombros: [...pair(F, 20, 41, 7, 6), ...pair(B, 20, 41, 7, 6)],
-  Bíceps: pair(F, 25, 61, 4.5, 9),
-  Antebraço: [...pair(F, 28, 83, 4, 10), ...pair(B, 28, 83, 4, 10)],
-  Abdômen: [{ t: 'r', x: F - 8, y: 59, w: 16, h: 28 }],
-  Quadríceps: pair(F, 8, 116, 7, 18),
-  Costas: [...pair(B, 9, 56, 9, 14), e(B, 40, 10, 5)],
-  Tríceps: pair(B, 25, 61, 4.5, 9),
-  Glúteos: pair(B, 7, 98, 7.5, 7.5),
-  Posterior: pair(B, 8, 122, 6, 15),
-  Panturrilha: [...pair(B, 8, 154, 5, 11), ...pair(F, 8, 154, 4, 10)],
-}
+type Slug = string
+const SLUGS: Record<Muscle, Slug[]> = {
+  Peito: ['chest'], Costas: ['upper-back', 'trapezius'], Ombros: ['deltoids'], Bíceps: ['biceps'],
+  Tríceps: ['triceps'], Antebraço: ['forearm'], Abdômen: ['abs', 'obliques'], Quadríceps: ['quadriceps'],
+  Posterior: ['hamstring'], Glúteos: ['gluteal'], Panturrilha: ['calves'], Cardio: [], Mobilidade: [],
+} as Record<Muscle, Slug[]>
+const NEUTRAL = new Set(['head', 'hair', 'hands', 'feet', 'neck', 'knees', 'ankles'])
+const VIEWBOX = {
+  male_front: '0 0 724 1448', male_back: '724 0 724 1448',
+  female_front: '-50 -40 734 1538', female_back: '756 0 774 1448',
+} as const
+type View = keyof typeof VIEWBOX
+const body = BODY as Record<View, { slug: string; paths: string[] }[]>
 
-function Body({ cx }: { cx: number }) {
+function Figure({ view, main, extra, label }: { view: View; main: Set<Slug>; extra: Set<Slug>; label: string }) {
   return (
-    <g className="body-base">
-      <circle cx={cx} cy={17} r={10} />
-      <rect x={cx - 4} y={26} width={8} height={7} rx={2} />
-      <rect x={cx - 17} y={33} width={34} height={58} rx={11} />
-      <rect x={cx - 31} y={35} width={10} height={60} rx={5} transform={`rotate(6 ${cx - 26} 35)`} />
-      <rect x={cx + 21} y={35} width={10} height={60} rx={5} transform={`rotate(-6 ${cx + 26} 35)`} />
-      <rect x={cx - 16} y={86} width={15} height={92} rx={7} />
-      <rect x={cx + 1} y={86} width={15} height={92} rx={7} />
-    </g>
+    <figure className="mm-fig">
+      <svg viewBox={VIEWBOX[view]} role="img" aria-label={label}>
+        {body[view].map((p) => {
+          const cls = main.has(p.slug) ? 'mm-main' : extra.has(p.slug) ? 'mm-extra' : NEUTRAL.has(p.slug) ? 'mm-neutral' : 'mm-muscle'
+          return p.paths.map((d, i) => <path key={p.slug + i} d={d} className={cls} />)
+        })}
+      </svg>
+      <figcaption>{label}</figcaption>
+    </figure>
   )
 }
 
-const draw = (s: Shape, k: string, cls: string) =>
-  s.t === 'e'
-    ? <ellipse key={k} className={cls} cx={s.x} cy={s.y} rx={s.rx} ry={s.ry} />
-    : <rect key={k} className={cls} x={s.x} y={s.y} width={s.w} height={s.h} rx={5} />
-
-export function MuscleMap({ main, extra = [], cue }: { main: Muscle; extra?: Muscle[]; cue?: string }) {
+export function MuscleMap({ main, extra = [], cue, female, lombar }: { main: Muscle; extra?: Muscle[]; cue?: string; female?: boolean; lombar?: boolean }) {
   if (main === 'Mobilidade') return null
   const cardio = main === 'Cardio'
+  const mainS = new Set(SLUGS[main] ?? [])
+  const extraS = new Set(extra.flatMap((m) => SLUGS[m] ?? []).filter((x) => !mainS.has(x)))
+  if (lombar) (main === 'Costas' ? mainS : extraS).add('lower-back')
+  // Cardio: destaca o corpo todo de leve (pernas trabalham mais)
+  if (cardio) ['quadriceps', 'hamstring', 'calves', 'gluteal'].forEach((x) => extraS.add(x))
+  const g = female ? 'female' : 'male'
   return (
     <div className="muscle-map">
-      <svg viewBox="0 0 200 190" role="img" aria-label={`Músculo alvo: ${main}`}>
-        <Body cx={F} /><Body cx={B} />
-        {extra.flatMap((m) => (REGIONS[m] ?? []).map((s, i) => draw(s, m + i, 'm-extra')))}
-        {(REGIONS[main] ?? []).map((s, i) => draw(s, main + i, 'm-main'))}
-        {cardio && <text x={F - 9} y={56} fontSize={14}>❤️</text>}
-        <text x={F} y={188} className="m-label">FRENTE</text>
-        <text x={B} y={188} className="m-label">COSTAS</text>
-      </svg>
-      <div className="small">
-        <div><span className="mm-dot" /> <strong>{cardio ? 'Coração e pulmões' : `Contraia: ${main}`}</strong></div>
+      <div className="mm-figs">
+        <Figure view={`${g}_front` as View} main={mainS} extra={extraS} label="Frente" />
+        <Figure view={`${g}_back` as View} main={mainS} extra={extraS} label="Costas" />
+      </div>
+      <div className="small mm-legend">
+        <div><span className="mm-dot" /> <strong>{cardio ? 'Cardio: coração, pulmões e pernas' : `Contraia: ${main}`}</strong></div>
         {extra.length > 0 && <div><span className="mm-dot extra" /> Também trabalha: {extra.join(', ')}</div>}
         {cue && <div className="muted" style={{ marginTop: 4 }}>Sinta: {cue}</div>}
       </div>
