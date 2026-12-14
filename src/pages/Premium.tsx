@@ -47,7 +47,7 @@ export default function Premium() {
         <div className="card stack" style={{ borderColor: 'var(--accent)', gap: 8 }}>
           <strong>Você é Premium 🎉</strong>
           <div className="small muted">
-            Plano {st?.plano ?? '—'} · válido até {new Date(st!.ate).toLocaleDateString('pt-BR')}
+            {st?.plano === 'cortesia' ? 'Premium de cortesia' : `Plano ${st?.plano ?? '—'}`} · {st!.ate > Date.UTC(2099, 0, 1) ? 'sem prazo' : `válido até ${new Date(st!.ate).toLocaleDateString('pt-BR')}`}
             {st?.status === 'cancelled' ? ' · assinatura cancelada (não renova)' : st?.status === 'authorized' ? ' · renova automaticamente' : ''}
           </div>
           {st?.status === 'authorized' && (

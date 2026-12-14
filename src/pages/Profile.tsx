@@ -8,6 +8,7 @@ import {
 } from '../db'
 import { Choice, TrainingFields } from '../components/fields'
 import { PREMIUM_SALES, usePremium } from '../cloud/premium'
+import { AdminPanel } from '../components/AdminPanel'
 import { Drawer, emptyHealth, GoalsDetailEditor, InjuriesEditor, ParqEditor } from '../components/health'
 import { BUILD_ID } from '../pwa-update'
 import { AccountCard } from '../components/account'
@@ -93,11 +94,17 @@ function ProfileInner({ initial }: { initial: P }) {
 
       <AccountCard />
 
+      {premSt?.admin && (
+        <Drawer title="🛠️ Admin" sub="Dar Premium de cortesia">
+          <AdminPanel />
+        </Drawer>
+      )}
+
       {(PREMIUM_SALES || premium) && <div className="card click row" onClick={() => nav('/premium')} style={premium ? { borderColor: 'var(--accent)' } : undefined}>
         <span style={{ fontSize: '1.5rem' }}>👑</span>
         <div className="spacer">
           <strong>{premium ? 'Você é Premium' : 'FORGE Premium'}</strong>
-          <div className="small muted">{premium ? `Válido até ${new Date(premium.ate).toLocaleDateString('pt-BR')}` : 'Sem anúncios, IA sem vídeos e selo no ranking'}</div>
+          <div className="small muted">{premium ? (premium.ate > Date.UTC(2099, 0, 1) ? 'Sem prazo' : `Válido até ${new Date(premium.ate).toLocaleDateString('pt-BR')}`) : 'Sem anúncios, IA sem vídeos e selo no ranking'}</div>
         </div>
         <span className="muted">›</span>
       </div>}

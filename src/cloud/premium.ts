@@ -4,7 +4,7 @@ import { FREE_API } from '../ai'
 /** Venda do Premium visível no app (desligada até a conta do Mercado Pago estar configurada) */
 export const PREMIUM_SALES = false
 
-export interface PremiumState { ativo: boolean; ate: number; plano: 'mensal' | 'anual' | null; status: string | null; precos: { mensal: number; anual: number } }
+export interface PremiumState { ativo: boolean; ate: number; plano: 'mensal' | 'anual' | 'cortesia' | null; status: string | null; cortesia?: boolean; admin?: boolean; precos: { mensal: number; anual: number } }
 
 const KEY = 'forge-premium'
 let cache: PremiumState | null = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') } catch { return null } })()
@@ -42,3 +42,9 @@ export async function subscribe(plano: 'mensal' | 'anual', email: string) {
   location.href = url
 }
 export const clearPremium = () => set(null)
+
+/* ---------- Admin ---------- */
+export interface Cortesia { uid: string; email: string; nome: string | null; ate: number; semPrazo: boolean; concedido: number; ativo: boolean }
+export const adminList = async (): Promise<Cortesia[]> => (await call('/admin/premium')).lista
+export const adminGrant = (email: string, dias: number | null) => call('/admin/premium', { email, dias })
+export const adminRevoke = (email: string) => call('/admin/premium', { email, acao: 'tirar' })

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
-import { assinaturaOk, premiumAtivo, validadeDe, CARENCIA_MS, pedidoAssinatura } from '../premium.js'
+import { assinaturaOk, premiumAtivo, validadeDe, CARENCIA_MS, pedidoAssinatura, validade } from '../premium.js'
 
 test('validade a partir da próxima cobrança, com carência', () => {
   const agora = Date.UTC(2026, 11, 14)
@@ -21,4 +21,11 @@ test('assinatura do webhook', () => {
 test('pedido de assinatura', () => {
   const p = pedidoAssinatura({ plano: 'anual', email: 'a@b.com', uid: 'u1', voltar: 'https://x' })
   assert.equal(p.auto_recurring.frequency, 12); assert.equal(p.external_reference, 'u1'); assert.equal(p.status, 'pending')
+})
+
+test('Premium de cortesia do admin soma com a assinatura', () => {
+  const agora = Date.now()
+  assert.ok(premiumAtivo({ ate: 0, adminAte: agora + 1000 }, agora))
+  assert.equal(validade({ ate: agora + 5, adminAte: agora + 10 }), agora + 10)
+  assert.ok(!premiumAtivo({ ate: 0, adminAte: 0 }, agora))
 })

@@ -10,7 +10,7 @@ import { montarEntrada, semanaDe, CAMPOS } from './ranking.js'
 import { chaves, verificarSsv } from './ssv.js'
 import { cicloAtual, custoProxima, MAX_FICHAS_CICLO, MAX_VIDEOS_CICLO, resumo } from './regras.js'
 import { SCHEMA } from './schema.js'
-import { assinaturaOk, IA_PREMIUM_MES, mp, pedidoAssinatura, premiumAtivo, PRECOS, validadeDe } from './premium.js'
+import { assinaturaOk, IA_PREMIUM_MES, mp, pedidoAssinatura, premiumAtivo, PRECOS, SEM_PRAZO, validade, validadeDe } from './premium.js'
 
 initializeApp()
 const fs = getFirestore()
@@ -79,7 +79,8 @@ functions.http('forgeIa', async (req, res) => {
 
   const rota = req.path.replace(/\/+$/, '')
   if (rota.endsWith('/ranking')) return ranking(req, res, uid, premium)
-  if (rota.includes('/premium')) return premiumApi(req, res, uid, rota, prem)
+  if (rota.includes('/admin/premium')) return admin ? adminPremium(req, res, uid) : res.status(403).json({ erro: 'Somente o admin.' })
+  if (rota.includes('/premium')) return premiumApi(req, res, uid, rota, prem, admin)
   if (req.method === 'GET' && rota.endsWith('/estado')) {
     const d = (await docIa(uid).get()).data()
     return res.json(estadoDe(cicloAtual(d, Date.now()), !!d?.gratisUsada, d))
@@ -211,9 +212,9 @@ async function atualizarDeMp(preId) {
   return uid
 }
 
-async function premiumApi(req, res, uid, rota, prem) {
+async function premiumApi(req, res, uid, rota, prem, admin = false) {
   const precos = { mensal: PRECOS.mensal.valor, anual: PRECOS.anual.valor }
-  const estado = (d) => ({ ativo: premiumAtivo(d), ate: d?.ate ?? 0, plano: d?.plano ?? null, status: d?.mpStatus ?? null, precos })
+  const estado = (d) => ({ ativo: premiumAtivo(d), ate: validade(d), plano: d?.plano ?? (d?.adminAte ? 'cortesia' : null), status: d?.mpStatus ?? null, cortesia: (d?.adminAte ?? 0) > Date.now(), precos, admin })
   try {
     if (req.method === 'GET') return res.json(estado(prem))
     if (rota.endsWith('/assinar')) {
@@ -261,3 +262,34 @@ functions.http('mpWebhook', async (req, res) => {
     res.status(500).send('erro')
   }
 })
+
+/* ---------- Admin: dar/tirar Premium de cortesia ---------- */
+async function adminPremium(req, res, adminUid) {
+  const col = fs.collection('premiumAdmin')
+  try {
+    if (req.method === 'GET') {
+      const snap = await col.orderBy('concedido', 'desc').limit(200).get()
+      return res.json({ lista: snap.docs.map((d) => ({ uid: d.id, ...d.data(), ativo: (d.data().ate ?? 0) > Date.now() })) })
+    }
+    const email = String(req.body?.email ?? '').trim().toLowerCase()
+    let user
+    try { user = await getAuth().getUserByEmail(email) }
+    catch { return res.status(404).json({ erro: 'Não achei uma conta com esse e-mail. A pessoa precisa entrar no app uma vez com ele.' }) }
+    if (req.body?.acao === 'tirar') {
+      await docPremium(user.uid).set({ adminAte: 0, atualizado: Date.now() }, { merge: true })
+      await col.doc(user.uid).delete()
+      return res.json({ ok: true })
+    }
+    const dias = req.body?.dias == null ? null : Math.max(1, Math.min(3650, Number(req.body.dias) || 0))
+    const ref = docPremium(user.uid)
+    const atual = (await ref.get()).data()
+    const base = Math.max(Date.now(), atual?.adminAte ?? 0)
+    const ate = dias == null ? SEM_PRAZO : base + dias * 86400000 // soma ao que já tinha
+    await ref.set({ adminAte: ate, concedidoPor: adminUid, atualizado: Date.now() }, { merge: true })
+    await col.doc(user.uid).set({ email: user.email, nome: user.displayName ?? null, ate, semPrazo: dias == null, concedido: Date.now() })
+    return res.json({ ok: true, ate })
+  } catch (e) {
+    console.error('admin premium', e)
+    return res.status(500).json({ erro: 'Erro ao atualizar o Premium.' })
+  }
+}

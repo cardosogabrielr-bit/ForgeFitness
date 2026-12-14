@@ -9,7 +9,10 @@ export const CARENCIA_MS = 3 * 86400000 // tolerância após a data da próxima 
 export const IA_PREMIUM_MES = 10 // fichas com IA por 30 dias no Premium
 const MP = 'https://api.mercadopago.com'
 
-export const premiumAtivo = (d, agora = Date.now()) => !!d && (d.ate ?? 0) > agora
+/** Validade efetiva: o maior entre a assinatura paga e o Premium dado pelo admin */
+export const validade = (d) => Math.max(d?.ate ?? 0, d?.adminAte ?? 0)
+export const premiumAtivo = (d, agora = Date.now()) => !!d && validade(d) > agora
+export const SEM_PRAZO = Date.UTC(2100, 0, 1)
 
 /** Novo "válido até" a partir da assinatura do Mercado Pago */
 export function validadeDe(pre, atual, agora = Date.now()) {
