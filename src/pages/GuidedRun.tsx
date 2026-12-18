@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { db, DEFAULT_FORGE, doneSets, lastSetsFor, loadSuggestion, sessionVolume, type ForgeConfig, type Session, type SetLog } from '../db'
+import { db, DEFAULT_FORGE, doneSets, lastSetsFor, loadSuggestion, sessionVolume, type ForgeConfig, type Session, type SetLog, setSplit, sideVal, writeSide, type Side } from '../db'
 import { NumInput } from '../components/fields'
 import { Ico, ExerciseInfo, fmtDuration, fmtKg, Icon, TierBadge, useExerciseMap } from '../ui'
 import { keepAwake, sfx, unlockAudio, vibrate } from '../forge/sound'
@@ -84,10 +84,15 @@ export default function GuidedRun() {
   const totalSets = s.entries.reduce((a, e) => a + e.sets.length, 0)
   const done = doneSets(s)
   const edit = (fn: (x: Session) => void) => { const c = structuredClone(sRef.current!); fn(c); save(c) }
-  const setVal = (si: number, k: 'load' | 'reps', v: number | null) => edit((x) => { x.entries[cur].sets[si][k] = v })
-  const step = (si: number, k: 'load' | 'reps', d: number) => {
-    const v = entry.sets[si][k] ?? 0
-    setVal(si, k, Math.max(0, Math.round((v + d) * 10) / 10))
+  const setVal = (si: number, k: 'load' | 'reps', v: number | null, side: Side = 'D') => edit((x) => writeSide(x.entries[cur].sets[si], side, k, v))
+  const toggleSplit = () => {
+    const on = !entry.split
+    edit((x) => setSplit(x.entries[cur], on))
+    db.exercises.update(entry.exerciseId, { split: on, updatedAt: Date.now() }).catch(() => undefined)
+  }
+  const step = (si: number, k: 'load' | 'reps', d: number, side: Side = 'D') => {
+    const v = sideVal(entry.sets[si], side, k) ?? 0
+    setVal(si, k, Math.max(0, Math.round((v + d) * 10) / 10), side)
   }
   const ensureAudio = () => { if (!audioReady.current) { unlockAudio({ sound: true, voice: false }); audioReady.current = true } }
 
@@ -99,6 +104,7 @@ export default function GuidedRun() {
       const e = x.entries[cur]; e.sets[si].done = true
       const nx = e.sets[si + 1]
       if (nx && !nx.done && nx.load == null) nx.load = e.sets[si].load // leva a carga para a próxima série
+      if (nx && !nx.done && e.split && nx.left?.load == null) nx.left = { reps: nx.left?.reps ?? e.sets[si].left?.reps ?? null, load: e.sets[si].left?.load ?? null }
     })
     sfx.ok(); vibrate(80)
     const exerciseDone = si === entry.sets.length - 1 || entry.sets.every((x, i) => i === si || x.done)
@@ -206,26 +212,31 @@ export default function GuidedRun() {
         ) : setIdx >= 0 ? (
           <div className="current-set">
             <div className="forge-phase" style={{ color: 'var(--accent)' }}>SÉRIE {setIdx + 1} DE {entry.sets.length}</div>
-            <div className="forge-steppers" style={{ marginTop: 10 }}>
-              <div>
-                <div className="small muted">Peso (kg)</div>
-                <div className="stepper">
-                  <button onClick={() => step(setIdx, 'load', -2.5)}>−</button>
-                  <NumInput decimal value={entry.sets[setIdx].load} placeholder="0" aria-label="Peso da série atual"
-                    onValue={(v) => setVal(setIdx, 'load', v)} />
-                  <button onClick={() => step(setIdx, 'load', 2.5)}>+</button>
+            {(entry.split ? (['D', 'E'] as Side[]) : (['D'] as Side[])).map((side) => (
+              <div key={side}>
+                {entry.split && <div className={'side-label ' + side}>{side === 'D' ? 'LADO DIREITO' : 'LADO ESQUERDO'}</div>}
+                <div className="forge-steppers" style={{ marginTop: entry.split ? 2 : 10 }}>
+                  <div>
+                    <div className="small muted">Peso (kg)</div>
+                    <div className="stepper">
+                      <button onClick={() => step(setIdx, 'load', -2.5, side)}>−</button>
+                      <NumInput decimal value={sideVal(entry.sets[setIdx], side, 'load')} placeholder="0" aria-label={`Peso da série atual${entry.split ? (side === 'D' ? ' direito' : ' esquerdo') : ''}`}
+                        onValue={(v) => setVal(setIdx, 'load', v, side)} />
+                      <button onClick={() => step(setIdx, 'load', 2.5, side)}>+</button>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="small muted">Repetições</div>
+                    <div className="stepper">
+                      <button onClick={() => step(setIdx, 'reps', -1, side)}>−</button>
+                      <NumInput value={sideVal(entry.sets[setIdx], side, 'reps')} placeholder="0" aria-label={`Repetições da série atual${entry.split ? (side === 'D' ? ' direito' : ' esquerdo') : ''}`}
+                        onValue={(v) => setVal(setIdx, 'reps', v, side)} />
+                      <button onClick={() => step(setIdx, 'reps', 1, side)}>+</button>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div>
-                <div className="small muted">Repetições</div>
-                <div className="stepper">
-                  <button onClick={() => step(setIdx, 'reps', -1)}>−</button>
-                  <NumInput value={entry.sets[setIdx].reps} placeholder="0" aria-label="Repetições da série atual"
-                    onValue={(v) => setVal(setIdx, 'reps', v)} />
-                  <button onClick={() => step(setIdx, 'reps', 1)}>+</button>
-                </div>
-              </div>
-            </div>
+            ))}
             <button className="btn ok block guided-done" onClick={executed}><Icon.check /> Executado</button>
           </div>
         ) : (
@@ -246,16 +257,26 @@ export default function GuidedRun() {
         )}
 
         {/* Acompanhamento das séries */}
-        <div className="set-head" style={{ marginTop: 14, marginBottom: 6 }}><span>#</span><span>kg</span><span>reps</span><span>✓</span></div>
+        <div className="row" style={{ marginTop: 14 }}>
+          <span className="small muted spacer">{entry.split ? 'Esquerdo e direito separados' : 'Séries'}</span>
+          <button className={'chip side-chip' + (entry.split ? ' on' : '')} onClick={toggleSplit} title="Registrar lado esquerdo e direito separados">E | D</button>
+        </div>
+        <div className="set-head" style={{ marginTop: 6, marginBottom: 6 }}><span>#</span><span>kg</span><span>reps</span><span>✓</span></div>
         <div className="stack" style={{ gap: 6 }}>
           {entry.sets.map((st, si) => (
-            <div key={si} className={'set-row' + (st.done ? ' done' : '') + (si === setIdx && !rest ? ' current' : '')}>
-              <span className="n">{si + 1}</span>
-              <NumInput className="input" decimal value={st.load} placeholder="0" aria-label={`Peso série ${si + 1}`}
-                onValue={(v) => setVal(si, 'load', v)} />
-              <NumInput className="input" value={st.reps} placeholder="0" aria-label={`Repetições série ${si + 1}`}
-                onValue={(v) => setVal(si, 'reps', v)} />
-              <button className={'check' + (st.done ? ' on' : '')} onClick={() => (st.done || si !== setIdx ? undo(si) : executed())} aria-label={`Série ${si + 1} executada`}><Icon.check /></button>
+            <div key={si} className={entry.split ? 'set-pair' + (st.done ? ' done' : '') : undefined}>
+              {(entry.split ? (['D', 'E'] as Side[]) : (['D'] as Side[])).map((side, k) => (
+                <div key={side} className={'set-row' + (st.done ? ' done' : '') + (si === setIdx && !rest ? ' current' : '')}>
+                  <span className="n">{k === 0 ? si + 1 : ''}{entry.split && <small className={'side-tag ' + side}>{side}</small>}</span>
+                  <NumInput className="input" decimal value={sideVal(st, side, 'load')} placeholder="0" aria-label={`Peso série ${si + 1}${entry.split ? ' ' + side : ''}`}
+                    onValue={(v) => setVal(si, 'load', v, side)} />
+                  <NumInput className="input" value={sideVal(st, side, 'reps')} placeholder="0" aria-label={`Repetições série ${si + 1}${entry.split ? ' ' + side : ''}`}
+                    onValue={(v) => setVal(si, 'reps', v, side)} />
+                  {k === 0
+                    ? <button className={'check' + (st.done ? ' on' : '')} onClick={() => (st.done || si !== setIdx ? undo(si) : executed())} aria-label={`Série ${si + 1} executada`}><Icon.check /></button>
+                    : <span />}
+                </div>
+              ))}
             </div>
           ))}
         </div>

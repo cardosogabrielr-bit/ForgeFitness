@@ -497,3 +497,13 @@ details.drawer[open] .drawer-chev { transform: rotate(90deg); color: var(--accen
 .kpi-v { font-size: 1.6rem; font-weight: 900; line-height: 1.2; }
 /* Ícones reservados: invisíveis até ganharem um desenho (ver Ico em ui.tsx) */
 .ico { display: inline-block; width: 0; height: 1em; overflow: hidden; vertical-align: -0.15em; }
+/* Unilateral: esquerdo e direito */
+.set-pair { display: grid; gap: 6px; padding: 6px; margin: 0 -6px; border-radius: 12px; background: color-mix(in srgb, var(--text) 3%, transparent); }
+.set-pair.done { background: color-mix(in srgb, var(--ok) 6%, transparent); }
+.side-tag { display: inline-block; margin-left: 3px; font-size: .62rem; font-weight: 900; padding: 1px 4px; border-radius: 4px; vertical-align: middle; }
+.side-tag.D { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.side-tag.E { background: rgba(77, 163, 255, .2); color: #4da3ff; }
+.side-chip { font-size: .7rem; padding: 4px 8px; font-weight: 800; letter-spacing: .04em; }
+.side-label { font-size: .7rem; font-weight: 900; letter-spacing: .08em; margin: 8px 0 2px; }
+.side-label.D { color: var(--accent); }
+.side-label.E { color: #4da3ff; }

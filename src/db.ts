@@ -27,6 +27,8 @@ export interface Exercise {
   machineId?: string // máquina do catálogo de máquinas (src/data/maquinas.ts)
   brand?: string // marca/modelo da máquina, ex.: "Hammer Strength"
   settings?: Record<string, string> // ajustes pessoais, ex.: { "Altura do banco": "4" }
+  /** preferência do usuário: registrar esquerdo/direito separados (padrão: detectado pelo nome) */
+  split?: boolean
   updatedAt: number
   /* Campos do catálogo (planilha do banco de exercícios) */
   catalog?: boolean
@@ -86,6 +88,8 @@ export interface SetLog {
   done: boolean
   /** Modo FORGE: 'ok' = registrada dentro do grace e sem sair do app (XP dobrado) */
   forge?: 'ok' | 'fail'
+  /** Exercício unilateral registrado por lado: reps/load acima = lado DIREITO; aqui o ESQUERDO */
+  left?: { reps: number | null; load: number | null }
 }
 
 export interface SessionEntry {
@@ -95,6 +99,8 @@ export interface SessionEntry {
   rest: number
   notes?: string // observação da ficha (personal / IA)
   cardio?: CardioPlan
+  /** registra esquerdo e direito separados (unilateral) */
+  split?: boolean
   sets: SetLog[] // no cardio: 1 registro (reps = minutos)
 }
 
@@ -295,11 +301,36 @@ export async function syncCatalog() {
 
 /* ---------- Helpers ---------- */
 
+/** Volume de uma série (soma os dois lados quando é unilateral) */
+export const setVolume = (x: SetLog) =>
+  x.done ? (x.reps ?? 0) * (x.load ?? 0) + (x.left ? (x.left.reps ?? 0) * (x.left.load ?? 0) : 0) : 0
+
 export function sessionVolume(s: Session) {
-  return s.entries.reduce(
-    (acc, e) => acc + e.sets.reduce((a, set) => a + (set.done ? (set.reps ?? 0) * (set.load ?? 0) : 0), 0),
-    0,
-  )
+  return s.entries.reduce((acc, e) => acc + e.sets.reduce((a, set) => a + setVolume(set), 0), 0)
+}
+
+export type Side = 'D' | 'E'
+/** Valor de um lado da série (D = reps/load da série; E = left) */
+export const sideVal = (set: SetLog, side: Side, k: 'reps' | 'load') => (side === 'E' ? set.left?.[k] ?? null : set[k])
+export function writeSide(set: SetLog, side: Side, k: 'reps' | 'load', v: number | null) {
+  if (side === 'E') set.left = { reps: set.left?.reps ?? null, load: set.left?.load ?? null, [k]: v }
+  else set[k] = v
+}
+/** Liga/desliga o registro por lado num exercício do treino */
+export function setSplit(e: SessionEntry, on: boolean) {
+  e.split = on || undefined
+  for (const x of e.sets) {
+    if (on) x.left ??= { reps: x.reps, load: x.load }
+    else delete x.left
+  }
+}
+
+const UNI = /unilateral|bulgaro|afundo|passada|avanco|serrote|kroc|meadows|pistol|caixote|step.?up|concentrad|um bra[cç]o|uma perna|split squat|renegada|lunge/i
+/** Exercício feito um lado de cada vez (entra com esquerdo e direito separados por padrão) */
+export function isUnilateral(ex?: Pick<Exercise, 'name' | 'pattern' | 'split'> | null) {
+  if (!ex) return false
+  if (ex.split !== undefined) return ex.split
+  return UNI.test((ex.name + ' ' + (ex.pattern ?? '')).normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
 }
 
 export function doneSets(s: Session) {
@@ -321,9 +352,11 @@ export async function lastSetsFor(exerciseId: string): Promise<SetLog[] | null> 
 
 export async function startSession(plan: Plan, workout: Workout): Promise<string> {
   const entries: SessionEntry[] = []
+  const exs = new Map((await db.exercises.bulkGet(workout.items.map((i) => i.exerciseId))).filter(Boolean).map((e) => [e!.id, e!]))
   for (const item of workout.items) {
     const last = await lastSetsFor(item.exerciseId)
     const firstRep = parseInt(item.reps, 10)
+    const split = !item.cardio && isUnilateral(exs.get(item.exerciseId))
     entries.push({
       uid: uid(),
       exerciseId: item.exerciseId,
@@ -331,11 +364,14 @@ export async function startSession(plan: Plan, workout: Workout): Promise<string
       rest: item.rest,
       notes: item.notes,
       cardio: item.cardio,
-      sets: item.cardio ? [{ reps: item.cardio.totalMin, load: null, done: false }] : Array.from({ length: item.sets }, (_, i) => ({
-        reps: last?.[i]?.reps ?? last?.[last.length - 1]?.reps ?? (Number.isNaN(firstRep) ? null : firstRep),
-        load: last?.[i]?.load ?? last?.[last.length - 1]?.load ?? item.load ?? null,
-        done: false,
-      })),
+      split: split || undefined,
+      sets: item.cardio ? [{ reps: item.cardio.totalMin, load: null, done: false }] : Array.from({ length: item.sets }, (_, i) => {
+        const ref = last?.[i] ?? last?.[last.length - 1]
+        const reps = ref?.reps ?? (Number.isNaN(firstRep) ? null : firstRep)
+        const load = ref?.load ?? item.load ?? null
+        // unilateral: repete a última carga de cada lado (o lesionado costuma ser diferente)
+        return { reps, load, done: false, ...(split ? { left: { reps: ref?.left?.reps ?? reps, load: ref?.left?.load ?? load } } : {}) }
+      }),
     })
   }
   const id = uid()

@@ -1,4 +1,4 @@
-import { doneSets, sessionVolume, type Session } from './db'
+import { doneSets, sessionVolume, setVolume, type Session } from './db'
 import { phases } from './cardio'
 
 /* Tudo aqui é derivado do histórico de treinos: nada é salvo à parte,
@@ -75,19 +75,25 @@ export function scoreSessions(sessions: Session[]) {
   for (const s of done) {
     const prs: string[] = []
     for (const e of s.entries) {
-      const loads = e.sets.filter((x) => x.done && x.load && x.reps).map((x) => x.load!)
-      if (!loads.length) continue
-      const top = Math.max(...loads)
-      const prev = best.get(e.exerciseId)
-      if (prev !== undefined && top > prev) prs.push(e.exerciseId)
-      if (prev === undefined || top > prev) best.set(e.exerciseId, top)
+      // unilateral: recorde de cada lado (o lado lesionado tem a própria evolução)
+      const sides: [string, (x: Session['entries'][number]['sets'][number]) => { load: number | null; reps: number | null } | undefined][] =
+        e.split ? [[':D', (x) => x], [':E', (x) => x.left]] : [['', (x) => x]]
+      for (const [k, get] of sides) {
+        const loads = e.sets.filter((x) => x.done).map(get).filter((v) => v && v.load && v.reps).map((v) => v!.load!)
+        if (!loads.length) continue
+        const top = Math.max(...loads)
+        const key = e.exerciseId + k
+        const prev = best.get(key)
+        if (prev !== undefined && top > prev && !prs.includes(e.exerciseId)) prs.push(e.exerciseId)
+        if (prev === undefined || top > prev) best.set(key, top)
+      }
     }
     // Força considera só o que não é cardio
     const strength = { ...s, entries: s.entries.filter((e) => !e.cardio) }
     const sets = strength.entries.reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0)
     const fx = forgeXp(strength)
     const cx = cardioXp(s)
-    const vol = strength.entries.reduce((a, e) => a + e.sets.reduce((b, x) => b + (x.done ? (x.reps ?? 0) * (x.load ?? 0) : 0), 0), 0)
+    const vol = strength.entries.reduce((a, e) => a + e.sets.reduce((b, x) => b + setVolume(x), 0), 0)
     const xp: SessionXp = {
       base: sets > 0 ? XP.completion : 0, // conclusão vai para Força; treino só de cardio leva em Fôlego
       sets: fx.setXp,

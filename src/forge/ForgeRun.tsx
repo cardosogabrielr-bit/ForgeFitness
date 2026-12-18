@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { db, type ForgePhase, type Session } from '../db'
+import { db, type ForgePhase, type Session, type SetLog } from '../db'
 import { forgeXp, XP } from '../gamification'
 import { Ico, Icon, Modal, useExerciseMap } from '../ui'
 import { keepAwake, say, sfx, unlockAudio, vibrate } from './sound'
@@ -38,7 +38,8 @@ export default function ForgeRun() {
   const [now, setNow] = useState(Date.now())
   const [toast, setToast] = useState<string | null>(null)
   const [pop, setPop] = useState<string | null>(null)
-  const [draft, setDraft] = useState<{ load: string; reps: string }>({ load: '', reps: '' })
+  type Draft = { load: string; reps: string; loadL: string; repsL: string }
+  const [draft, setDraft] = useState<Draft>({ load: '', reps: '', loadL: '', repsL: '' })
   const [broken, setBroken] = useState<string | null>(null) // série atual perdeu o dobro (saiu do app)
   const [picking, setPicking] = useState(false)
   const sRef = useRef<Session | null>(null)
@@ -93,7 +94,8 @@ export default function ForgeRun() {
   const toGrace = useCallback((pos: Pos) => {
     const cur = sRef.current!
     const set = cur.entries[pos.entry].sets[pos.set]
-    setDraft({ load: set.load != null ? String(set.load) : '', reps: set.reps != null ? String(set.reps) : '' })
+    const str = (v: number | null | undefined) => (v != null ? String(v) : '')
+    setDraft({ load: str(set.load), reps: str(set.reps), loadL: str(set.left?.load ?? set.load), repsL: str(set.left?.reps ?? set.reps) })
     sfx.stop(); vibrate([150, 80, 150]); say('Registre.')
     go('grace', pos, cur.forge!.config.grace)
   }, [go])
@@ -109,14 +111,17 @@ export default function ForgeRun() {
     keepAwake(false)
   }, [save])
 
-  const afterSet = useCallback((pos: Pos, result: 'ok' | 'fail', load: number | null, reps: number | null) => {
+  const afterSet = useCallback((pos: Pos, result: 'ok' | 'fail', load: number | null, reps: number | null, left?: { load: number | null; reps: number | null }) => {
     const n = nextPos(sRef.current!, pos)
     const apply = (x: Session) => {
-      const set = x.entries[pos.entry].sets[pos.set]
+      const e = x.entries[pos.entry]
+      const set = e.sets[pos.set]
       set.done = true; set.load = load; set.reps = reps; set.forge = result
+      if (e.split && left) set.left = left
       // carrega o peso para a próxima série do mesmo exercício, se ela estiver vazia
-      const nx = x.entries[pos.entry].sets[pos.set + 1]
+      const nx = e.sets[pos.set + 1]
       if (nx && nx.load == null) nx.load = load
+      if (nx && e.split && left && nx.left?.load == null) nx.left = { reps: nx.left?.reps ?? left.reps, load: left.load }
     }
     if (result === 'ok') { sfx.ok(); setPop(`+${XP.forgeSet} XP`) } else { sfx.fail(); setPop(`+${XP.set} XP`) }
     setTimeout(() => setPop(null), 1400)
@@ -130,11 +135,12 @@ export default function ForgeRun() {
     go('rest', n, rest, apply)
   }, [finish, go]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const num = (v: string, fallback: number | null = null) => (v === '' ? fallback : Number(v.replace(',', '.')))
+  const draftLeft = (set?: SetLog) => ({ load: num(draft.loadL, set?.left?.load ?? null), reps: num(draft.repsL, set?.left?.reps ?? null) })
   const confirm = () => {
     if (!rt) return
-    const load = draft.load === '' ? null : Number(draft.load.replace(',', '.'))
-    const reps = draft.reps === '' ? null : Number(draft.reps)
-    afterSet({ entry: rt.entry, set: rt.set }, broken ? 'fail' : 'ok', load, reps)
+    const set = s?.entries[rt.entry].sets[rt.set]
+    afterSet({ entry: rt.entry, set: rt.set }, broken ? 'fail' : 'ok', num(draft.load), num(draft.reps), draftLeft(set))
   }
 
   /* ---------- Relógio ---------- */
@@ -158,7 +164,7 @@ export default function ForgeRun() {
     else if (rt.phase === 'work') toGrace(pos)
     else if (rt.phase === 'grace') {
       const set = s.entries[pos.entry].sets[pos.set]
-      afterSet(pos, 'fail', draft.load === '' ? set.load : Number(draft.load.replace(',', '.')), draft.reps === '' ? set.reps : Number(draft.reps))
+      afterSet(pos, 'fail', num(draft.load, set.load), num(draft.reps, set.reps), draftLeft(set))
     } else if (rt.phase === 'rest') startSet(pos)
   }, [now]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -225,7 +231,7 @@ export default function ForgeRun() {
     const p = firstPending(s); setPicking(false); setBroken(null)
     if (p) go('ready', p, 0)
   }
-  const step = (k: 'load' | 'reps', d: number) => setDraft((x) => {
+  const step = (k: keyof Draft, d: number) => setDraft((x) => {
     const v = Math.max(0, (Number((x[k] || '0').replace(',', '.')) || 0) + d)
     return { ...x, [k]: String(Math.round(v * 10) / 10) }
   })
@@ -283,31 +289,39 @@ export default function ForgeRun() {
             <div className="forge-ex">{rt.phase === 'rest' ? `A seguir: ${exName(pos.entry)}` : exName(pos.entry)}</div>
             <div className="muted">
               Série {pos.set + 1} de {entry.sets.length} · meta {entry.targetReps} reps
-              {entry.sets[pos.set].load != null && ` · ${entry.sets[pos.set].load} kg`}
+              {entry.sets[pos.set].load != null && ` · ${entry.split ? 'D ' : ''}${entry.sets[pos.set].load} kg`}{entry.split && entry.sets[pos.set].left?.load != null && ` · E ${entry.sets[pos.set].left!.load} kg`}
             </div>
             {broken && rt.phase !== 'rest' && <div className="tag" style={{ marginTop: 8, color: 'var(--danger)' }}>Esta série perdeu o dobro de XP</div>}
           </div>
 
           {rt.phase === 'grace' && (
             <div className="forge-log card">
-              <div className="forge-steppers">
-                <div>
-                  <div className="small muted">Peso (kg)</div>
-                  <div className="stepper">
-                    <button onClick={() => step('load', -2.5)}>−</button>
-                    <input inputMode="decimal" value={draft.load} onFocus={(e) => e.currentTarget.select()} onMouseUp={(e) => e.preventDefault()} onChange={(e) => setDraft({ ...draft, load: e.target.value })} aria-label="Peso executado" />
-                    <button onClick={() => step('load', 2.5)}>+</button>
+              {(entry.split ? (['D', 'E'] as const) : (['D'] as const)).map((side) => {
+                const kl = side === 'D' ? 'load' : 'loadL', kr = side === 'D' ? 'reps' : 'repsL'
+                return (
+                  <div key={side}>
+                    {entry.split && <div className={'side-label ' + side}>{side === 'D' ? 'LADO DIREITO' : 'LADO ESQUERDO'}</div>}
+                    <div className="forge-steppers">
+                      <div>
+                        <div className="small muted">Peso (kg)</div>
+                        <div className="stepper">
+                          <button onClick={() => step(kl, -2.5)}>−</button>
+                          <input inputMode="decimal" value={draft[kl]} onFocus={(e) => e.currentTarget.select()} onMouseUp={(e) => e.preventDefault()} onChange={(e) => setDraft({ ...draft, [kl]: e.target.value })} aria-label={`Peso executado${entry.split ? ' ' + side : ''}`} />
+                          <button onClick={() => step(kl, 2.5)}>+</button>
+                        </div>
+                      </div>
+                      <div>
+                        <div className="small muted">Repetições</div>
+                        <div className="stepper">
+                          <button onClick={() => step(kr, -1)}>−</button>
+                          <input inputMode="numeric" value={draft[kr]} onFocus={(e) => e.currentTarget.select()} onMouseUp={(e) => e.preventDefault()} onChange={(e) => setDraft({ ...draft, [kr]: e.target.value })} aria-label={`Repetições feitas${entry.split ? ' ' + side : ''}`} />
+                          <button onClick={() => step(kr, 1)}>+</button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-                <div>
-                  <div className="small muted">Repetições</div>
-                  <div className="stepper">
-                    <button onClick={() => step('reps', -1)}>−</button>
-                    <input inputMode="numeric" value={draft.reps} onFocus={(e) => e.currentTarget.select()} onMouseUp={(e) => e.preventDefault()} onChange={(e) => setDraft({ ...draft, reps: e.target.value })} aria-label="Repetições feitas" />
-                    <button onClick={() => step('reps', 1)}>+</button>
-                  </div>
-                </div>
-              </div>
+                )
+              })}
               <button className="btn primary block forge-confirm" onClick={confirm}>
                 <Icon.check /> Confirmar · +{broken ? XP.set : XP.forgeSet} XP
               </button>

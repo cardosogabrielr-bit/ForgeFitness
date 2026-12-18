@@ -39,16 +39,24 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
 
   // Exercícios já executados + recordes
   const exStats = useMemo(() => {
-    const m = new Map<string, { best: number; e1rm: number; count: number; series: { data: string; carga: number; e1rm: number }[] }>()
+    type Pt = { data: string; carga?: number; e1rm?: number; dir?: number; esq?: number }
+    const m = new Map<string, { best: number; e1rm: number; count: number; split: boolean; bestD: number; bestE: number; series: Pt[] }>()
+    const top = (xs: { load: number | null; reps: number | null }[]) => {
+      const ok = xs.filter((x) => x.load != null && x.reps)
+      return ok.length ? { best: Math.max(...ok.map((x) => x.load!)), e1: Math.max(...ok.map((x) => epley(x.load!, x.reps!))) } : null
+    }
     for (const s of sessions) {
       for (const e of s.entries) {
-        const done = e.sets.filter((x) => x.done && x.load != null && x.reps)
-        if (!done.length) continue
-        const best = Math.max(...done.map((x) => x.load!))
-        const e1 = Math.max(...done.map((x) => epley(x.load!, x.reps!)))
-        const st = m.get(e.exerciseId) ?? { best: 0, e1rm: 0, count: 0, series: [] }
-        st.best = Math.max(st.best, best); st.e1rm = Math.max(st.e1rm, e1); st.count++
-        st.series.push({ data: fmtDate(s.startedAt), carga: best, e1rm: Math.round(e1 * 10) / 10 })
+        const done = e.sets.filter((x) => x.done)
+        const d = top(done)
+        const l = e.split ? top(done.map((x) => x.left).filter((x): x is { load: number | null; reps: number | null } => !!x)) : null
+        if (!d && !l) continue
+        const st = m.get(e.exerciseId) ?? { best: 0, e1rm: 0, count: 0, split: false, bestD: 0, bestE: 0, series: [] }
+        st.best = Math.max(st.best, d?.best ?? 0, l?.best ?? 0); st.e1rm = Math.max(st.e1rm, d?.e1 ?? 0, l?.e1 ?? 0); st.count++
+        if (e.split) {
+          st.split = true; st.bestD = Math.max(st.bestD, d?.best ?? 0); st.bestE = Math.max(st.bestE, l?.best ?? 0)
+          st.series.push({ data: fmtDate(s.startedAt), dir: d?.best, esq: l?.best })
+        } else st.series.push({ data: fmtDate(s.startedAt), carga: d!.best, e1rm: Math.round(d!.e1 * 10) / 10 })
         m.set(e.exerciseId, st)
       }
     }
@@ -108,7 +116,10 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
                 {sel && (
                   <>
                     <div className="row wrap small">
-                      <span className="tag accent">Recorde: {sel.best} kg</span>
+                      {sel.split
+                        ? <><span className="tag accent">Direito: {sel.bestD} kg</span><span className="tag" style={{ borderColor: '#4da3ff', color: '#4da3ff' }}>Esquerdo: {sel.bestE} kg</span>
+                          {sel.bestD > 0 && sel.bestE > 0 && <span className="tag">Diferença: {Math.round(Math.abs(sel.bestD - sel.bestE) / Math.max(sel.bestD, sel.bestE) * 100)}%</span>}</>
+                        : <span className="tag accent">Recorde: {sel.best} kg</span>}
                       <span className="tag">1RM estimado: {Math.round(sel.e1rm)} kg</span>
                       <span className="tag">{sel.count} sessões</span>
                     </div>
@@ -119,8 +130,10 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
                           <XAxis dataKey="data" stroke="#8d95a6" fontSize={11} tickLine={false} />
                           <YAxis stroke="#8d95a6" fontSize={11} tickLine={false} axisLine={false} width={40} domain={['auto', 'auto']} />
                           <Tooltip contentStyle={tooltipStyle} />
-                          <Line type="monotone" dataKey="carga" name="Maior carga" stroke="#ff6b2c" strokeWidth={2.5} dot={{ r: 3 }} />
-                          <Line type="monotone" dataKey="e1rm" name="1RM estimado" stroke="#3ccf8e" strokeWidth={2} strokeDasharray="4 4" dot={false} />
+                          <Line type="monotone" dataKey="carga" name="Maior carga" stroke="#ff6b2c" strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
+                          <Line type="monotone" dataKey="e1rm" name="1RM estimado" stroke="#3ccf8e" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls />
+                          {sel.split && <Line type="monotone" dataKey="dir" name="Direito" stroke="#ff6b2c" strokeWidth={2.5} dot={{ r: 3 }} connectNulls />}
+                          {sel.split && <Line type="monotone" dataKey="esq" name="Esquerdo" stroke="#4da3ff" strokeWidth={2.5} dot={{ r: 3 }} connectNulls />}
                         </LineChart>
                       </ResponsiveContainer>
                     </div>

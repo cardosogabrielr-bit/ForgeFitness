@@ -1,7 +1,7 @@
 import { CardioCard } from '../components/cardio'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { db, doneSets, lastSetsFor, sessionVolume, uid, type Session, type SetLog } from '../db'
+import { db, doneSets, lastSetsFor, sessionVolume, uid, type Session, type SetLog, setSplit, sideVal, writeSide, type Side } from '../db'
 import { useMemo } from 'react'
 import { SwapModal } from '../components/SwapModal'
 import { sessionRewards } from '../gamification'
@@ -64,8 +64,14 @@ export default function SessionPage() {
     edit((x) => { x.entries[ei].sets[si].done = willBeDone })
     if (willBeDone && entry.rest > 0) timer.start(entry.rest)
   }
-  const setVal = (ei: number, si: number, k: 'reps' | 'load', v: number | null) =>
-    edit((x) => { x.entries[ei].sets[si][k] = v })
+  const setVal = (ei: number, si: number, k: 'reps' | 'load', v: number | null, side: Side = 'D') =>
+    edit((x) => writeSide(x.entries[ei].sets[si], side, k, v))
+  /** Liga/desliga esquerdo e direito separados e lembra a escolha para o exercício */
+  const toggleSplit = (ei: number) => {
+    const on = !s.entries[ei].split
+    edit((x) => setSplit(x.entries[ei], on))
+    db.exercises.update(s.entries[ei].exerciseId, { split: on, updatedAt: Date.now() }).catch(() => undefined)
+  }
 
   const finish = async () => {
     if (done === 0 && !confirm('Nenhuma série marcada. Finalizar mesmo assim?')) return
@@ -142,6 +148,10 @@ export default function SessionPage() {
               <div className="row" style={{ marginBottom: 4 }}>
                 <h3 className="spacer">{ex?.name ?? 'Exercício removido'}</h3>
                 <TierBadge tier={ex?.tier} />
+                {!readOnly && !e.cardio && (
+                  <button className={'chip side-chip' + (e.split ? ' on' : '')} onClick={() => toggleSplit(ei)}
+                    title="Registrar lado esquerdo e direito separados">E | D</button>
+                )}
                 {!readOnly && e.sets.some((x) => !x.done) && (
                   <button className="btn icon sm ghost" aria-label="Trocar exercício" title="Máquina ocupada? Trocar" onClick={() => setSwapIdx(ei)}><Icon.swap /></button>
                 )}
@@ -152,7 +162,7 @@ export default function SessionPage() {
               </div>
               <div className="small muted" style={{ marginBottom: 12 }}>
                 Meta: {e.sets.length}× {e.targetReps} · descanso {e.rest}s
-                {last && ` · última: ${last.map((l) => `${l.load ?? 0}kg×${l.reps ?? 0}`).join(', ')}`}
+                {last && ` · última: ${last.map((l) => `${l.load ?? 0}kg×${l.reps ?? 0}${l.left ? ` / E ${l.left.load ?? 0}kg×${l.left.reps ?? 0}` : ''}`).join(', ')}`}
               </div>
               {ex && (ex.catalog || ex.notes || ex.settings) && (
                 <details className="how" style={{ marginBottom: 12 }}>
@@ -165,13 +175,19 @@ export default function SessionPage() {
               <div className="set-head" style={{ marginBottom: 6 }}><span>#</span><span>{e.cardio ? '—' : 'kg'}</span><span>{e.cardio ? 'min' : 'reps'}</span><span>✓</span></div>
               <div className="stack" style={{ gap: 8 }}>
                 {e.sets.map((set, si) => (
-                  <div key={si} className={'set-row' + (set.done ? ' done' : '')}>
-                    <span className="n">{si + 1}</span>
-                    <NumInput className="input" decimal value={set.load} placeholder="0"
-                      disabled={readOnly} onValue={(v) => setVal(ei, si, 'load', v)} aria-label="Carga" />
-                    <NumInput className="input" decimal={!!e.cardio} value={set.reps} placeholder="0"
-                      disabled={readOnly} onValue={(v) => setVal(ei, si, 'reps', v)} aria-label="Repetições" />
-                    <button className={'check' + (set.done ? ' on' : '')} disabled={readOnly} onClick={() => toggle(ei, si)} aria-label="Concluir série"><Icon.check /></button>
+                  <div key={si} className={e.split ? 'set-pair' + (set.done ? ' done' : '') : undefined}>
+                    {(e.split ? (['D', 'E'] as Side[]) : (['D'] as Side[])).map((side, k) => (
+                      <div key={side} className={'set-row' + (set.done ? ' done' : '')}>
+                        <span className="n">{k === 0 ? si + 1 : ''}{e.split && <small className={'side-tag ' + side}>{side}</small>}</span>
+                        <NumInput className="input" decimal value={sideVal(set, side, 'load')} placeholder="0"
+                          disabled={readOnly} onValue={(v) => setVal(ei, si, 'load', v, side)} aria-label={`Carga${e.split ? (side === 'D' ? ' direito' : ' esquerdo') : ''}`} />
+                        <NumInput className="input" decimal={!!e.cardio} value={sideVal(set, side, 'reps')} placeholder="0"
+                          disabled={readOnly} onValue={(v) => setVal(ei, si, 'reps', v, side)} aria-label={`Repetições${e.split ? (side === 'D' ? ' direito' : ' esquerdo') : ''}`} />
+                        {k === 0
+                          ? <button className={'check' + (set.done ? ' on' : '')} disabled={readOnly} onClick={() => toggle(ei, si)} aria-label="Concluir série"><Icon.check /></button>
+                          : <span />}
+                      </div>
+                    ))}
                   </div>
                 ))}
               </div>
@@ -179,7 +195,7 @@ export default function SessionPage() {
                 <div className="row" style={{ marginTop: 10 }}>
                   <button className="btn sm ghost" onClick={() => edit((x) => {
                     const sets = x.entries[ei].sets; const l = sets[sets.length - 1]
-                    sets.push({ reps: l?.reps ?? null, load: l?.load ?? null, done: false })
+                    sets.push({ reps: l?.reps ?? null, load: l?.load ?? null, done: false, ...(x.entries[ei].split ? { left: { reps: l?.left?.reps ?? l?.reps ?? null, load: l?.left?.load ?? l?.load ?? null } } : {}) })
                   })}><Icon.plus /> Série</button>
                   {e.sets.length > 1 && (
                     <button className="btn sm ghost" onClick={() => edit((x) => { x.entries[ei].sets.pop() })}>− Série</button>
